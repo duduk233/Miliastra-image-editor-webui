@@ -4,12 +4,15 @@
 import { defaultPrefabVariable, getPrefabInfo, validPrefabVariable } from "./prefabLibrary";
 import { defaultLibraryImageSize, resolveImageType, supportsImageStretch } from "./imageStretch";
 import { rotationMatrix } from "./rotation";
+import { layerIndex, layersOf, type LayerCommand, type LayerInsertion } from "./sceneLayers";
 import { parseLuaMaskPatch, type LuaMask } from "./luaMask";
 import type { CanvasMask, SceneDocument, SceneElement, ShapeType, SourceType, TextBoxSettings } from "./App";
 import {
   imageUrl, listLibraryAssetCategories, loadLibraryCatalog, loadSpriteMeta, queryLibraryAssetIds, scopeLibraryAssetIds, searchLibraryAssets,
   type AssetSearchOptions, type LibraryCatalogState
 } from "./imageLibrary";
+
+export const WEBMCP_GUIDE_URL = "https://github.com/1475505/Miliastra-image-editor-webui/blob/main/docs/webmcp.md";
 
 // ---------------------------------------------------------------------------
 // WebMCP 浏览器 API 的最小类型声明（规范 IDL 子集）
@@ -92,10 +95,11 @@ type EditResult = { ok: boolean; error?: string; count?: number };
 
 export type EditorBridge = {
   getScene(): SceneDocument;
-  addElements(inputs: AddElementInput[], replace: boolean, select: boolean): EditResult & { elements?: SceneElement[] };
+  addElements(inputs: AddElementInput[], replace: boolean, select: boolean, insertion?: LayerInsertion): EditResult & { elements?: SceneElement[] };
+  editLayers(command: LayerCommand): EditResult & { ids?: string[] };
   updateElements(updates: ElementUpdate[]): EditResult;
   removeElements(ids: string[]): EditResult;
-  setSelection(id: string | null): EditResult;
+  setSelection(id: string | null | string[]): EditResult;
   setCanvas(patch: {
     width?: number;
     height?: number;
@@ -154,7 +158,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 const GEOMETRY = "Pixels: origin top-left, x right, y down; x/y are box centers, rotation counter-clockwise. Triangle points up; ring inner/outer diameter ratio is 0.8.";
-const DEFAULTS = "Defaults: canvas center, rotation 0; shapes use current library size/color. Images use native sprite size, or width 136 / height 96 on axes with nonzero slice borders; missing metadata uses 96. Explicit dimensions are preserved. Images default to stretch when supported; request basic for whole-image scaling. Prefabs use thumbnail size and draw only in Lua. Opacity is 0.85 for shapes, 1 for text/image/prefab. Pass explicit size/color/opacity for predictable results. Omit zIndex to append on top.";
+const DEFAULTS = "Defaults: canvas center, rotation 0; shapes use current library size/color. Images use native sprite size, or width 136 / height 96 on axes with nonzero slice borders; missing metadata uses 96. Explicit dimensions are preserved. Images default to stretch when supported; request basic for whole-image scaling. Prefabs use thumbnail size and draw only in Lua. Opacity is 0.85 for shapes, 1 for text/image/prefab. Pass explicit size/color/opacity for predictable results. New content inserts above the selection at its own level, or at the top of the entered group/root when nothing is selected. parentId/beforeId override this for add tools.";
 
 const elementProperties = {
   name: { type: "string", description: "Display name; new elements default to the shape name" },
@@ -201,6 +205,23 @@ const addProperties = {
   type: shapeEnum
 };
 const selectProperty = { type: "boolean", default: false, description: "Select the last added element. Default false preserves selection; replacement clears it." };
+const insertionProperties = {
+  parentId: { type: ["string", "null"], description: "Explicit parent group; null means canvas root. Omit to insert above the current selection at its own level, or at the top of the entered group when selection is empty." },
+  beforeId: { type: ["string", "null"], description: "Insert immediately below this sibling in bottom-to-top order. Requires parentId. Omit/null inserts at the top of the parent." }
+};
+function parseInsertion(args: Record<string, unknown>): LayerInsertion | undefined {
+  if (args.parentId === undefined) {
+    if (args.beforeId !== undefined) throw new Error("beforeId requires parentId");
+    return undefined;
+  }
+  for (const key of ["parentId", "beforeId"]) if (args[key] !== undefined && args[key] !== null && (typeof args[key] !== "string" || !args[key])) throw new Error(`${key} must be a non-empty string or null`);
+  return { parentId: args.parentId as string | null, beforeId: args.beforeId as string | null | undefined };
+}
+function layerIdsArg(value: unknown): string[] {
+  const ids = arrayArg(value, "ids");
+  if (!ids.length || ids.some(id => typeof id !== "string" || !id)) throw new Error("ids must contain non-empty layer IDs");
+  return [...new Set(ids as string[])];
+}
 const regionSchema = {
   type: "object",
   required: ["x", "y", "width", "height"],
@@ -454,6 +475,69 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
 
   register(
     {
+      name: "get_editor_guide",
+      title: "WebMCP editor guide",
+      description: "Start here for the current editor's read capabilities, example tool calls, and preview and export requirements.",
+      annotations: { readOnlyHint: true },
+      inputSchema: { type: "object", properties: {} }
+    },
+    () => ({
+      ok: true,
+      docsUrl: WEBMCP_GUIDE_URL,
+      scope: "Read tools cover this tab's scene and the published asset catalogs. Selection, zoom, the viewing backdrop and undo history are editor view or session state.",
+      queries: [
+        { tool: "get_layers", args: {}, purpose: "Inspect groups, parent IDs, stacking and inherited visibility/locking before tree edits." },
+        {
+          tool: "get_scene", args: { summary: true },
+          returns: "Canvas size and GIA mask settings, source metadata, import warnings and element count. Use {} for all elements and the scene library (presets and saved items)."
+        },
+        {
+          tool: "list_elements", args: { details: true, limit: 20 },
+          returns: "Layer IDs, names, types and stacking order, plus geometry, text, asset IDs and element mask settings when details is true. Filter by name, type, ids or region. Pass nextOffset as offset to continue."
+        },
+        {
+          tool: "list_asset_categories", args: {},
+          returns: "Image category keys, labels and counts."
+        },
+        {
+          tool: "list_asset_uses", args: { category: "icons" },
+          returns: "Purpose groups, filters and counts. Use returned filter codes in search_assets."
+        },
+        {
+          tool: "search_assets", args: { category: "icons", limit: 10 },
+          returns: "Matching sprite IDs, descriptions, uses and image/preview URLs. Combine category, use, query and tone as needed."
+        },
+        {
+          tool: "get_asset_info", args: { id: 100001 },
+          returns: "One sprite's metadata, slice borders, supported Basic/Stretch modes, default size and available preview URLs. Supply a sprite ID from search_assets."
+        },
+        {
+          tool: "preview_assets", args: { category: "icons", limit: 8 },
+          returns: "An ID-labeled sheet of original sprites and the IDs in display order. Use output:dataUrl for clients that need a PNG data URL."
+        },
+        {
+          tool: "prepare_asset_pack", args: { ids: [100001] },
+          returns: "A selection count and the request to download a ZIP of original sprites, with a manifest and contact sheets."
+        },
+        {
+          tool: "get_prefab_info", args: { id: 20001003 },
+          returns: "An exact prefab ID lookup with name, categories, thumbnail URL and pixel dimensions when available."
+        },
+        {
+          tool: "get_canvas_preview", args: { maxSize: 512, output: "image" },
+          returns: "A PNG or JPEG of the canvas or a requested region. Inspect prefabs and active element masks, feathering or fills in the editor canvas."
+        },
+        {
+          tool: "export_scene", args: { format: "json" },
+          returns: "Scene text in content. JSON preserves the scene. Lua, CSS and SVG are available according to element support. Use the editor's export menu or HTTP API for GIA."
+        }
+      ],
+      editing: "Inspect the scene before editing. Use add_elements, update_elements or remove_elements for one undo step per batch. set_elements replaces all layers. import_source replaces the entire scene."
+    })
+  );
+
+  register(
+    {
       name: "get_prefab_info",
       title: "Look up a Prefab by ID",
       description: "Look up one official Prefab/entity ID and return its name, category labels/IDs, thumbnail URL and PNG pixel dimensions. Does not list the catalog or edit the canvas. Add a verified result with type:prefab and prefabId; Lua defines its ID in the script-local PREFAB_IDS table and draws with ImageSource.Prefab. Six-digit imageAssetId sprites use a separate catalog. Unlisted IDs never request a PNG; entries without thumbnails cannot be added.",
@@ -664,7 +748,7 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
       if (args.summary === true) return { canvas: scene.canvas, meta: scene.meta, elementCount: scene.elements.length };
       const hasQuery = Object.keys(queryProperties).some((key) => args[key] !== undefined);
       const page = hasQuery ? queryElements(scene, args, scene.elements.length) : null;
-      return { canvas: scene.canvas, meta: scene.meta, elements: page?.elements ?? scene.elements,
+      return { canvas: scene.canvas, meta: scene.meta, layers: layersOf(scene), elements: page?.elements ?? scene.elements,
         ...(args.includeLibrary !== false ? { library: scene.library } : {}),
         ...(page ? { pagination: { ...page, elements: undefined } } : {}) };
     }
@@ -697,11 +781,12 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
       inputSchema: {
         type: "object",
         required: ["type"],
-        properties: { ...addProperties, select: selectProperty }
+        properties: { ...addProperties, ...insertionProperties, select: selectProperty }
       }
     },
     async (bridge, args) => {
-      const result = bridge.addElements([await prepareElementInput(parseAddInput(args))], false, args.select === true);
+      const insertion = parseInsertion(args);
+      const result = bridge.addElements([await prepareElementInput(parseAddInput(args))], false, args.select === true, insertion);
       return result.ok ? { ok: true, element: result.elements?.[0] } : result;
     }
   );
@@ -712,18 +797,19 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
         name: replace ? "set_elements" : "add_elements",
         title: replace ? "Replace all elements" : "Add elements",
         description: (replace
-          ? "Replace ALL elements while preserving canvas, metadata and library. Empty array clears elements. "
+          ? "Replace ALL elements and rebuild flat layers while preserving canvas, metadata and library. Empty array clears elements and groups. "
           : "Add many elements in one call. ") +
           "Atomic, one undo step. Returns count and ids in input order; returnElements:true adds full elements. " + GEOMETRY + " " + DEFAULTS,
         inputSchema: { type: "object", required: ["elements"], properties: {
           elements: { type: "array", items: { type: "object", required: ["type"], properties: addProperties } },
-          select: selectProperty,
+           select: selectProperty,
+           ...(!replace ? insertionProperties : {}),
           returnElements: { type: "boolean", default: false }
         } }
       },
       async (bridge, args) => {
         const inputs = await Promise.all(arrayArg(args.elements, "elements").map(parseAddInput).map(prepareElementInput));
-        const result = bridge.addElements(inputs, replace, args.select === true);
+        const result = bridge.addElements(inputs, replace, args.select === true, replace ? undefined : parseInsertion(args));
         if (!result.ok) return result;
         return { ok: true, count: result.count, ids: result.elements?.map((element) => element.id),
           ...(args.returnElements === true ? { elements: result.elements } : {}) };
@@ -804,14 +890,55 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
     {
       name: "set_selection",
       title: "Set selection",
-      description: "Select one element by id, or pass null/omit id to clear the selection outline. Does not change scene/history.",
-      inputSchema: { type: "object", properties: { id: { type: ["string", "null"] } } }
+      description: "Select a group/element by id, or multiple nodes with ids. Locked/hidden layers can be selected explicitly. Null/omitted id clears selection. Does not change history.",
+      inputSchema: { type: "object", properties: { id: { type: ["string", "null"] }, ids: { type: "array", items: { type: "string" } } } }
     },
     (bridge, args) => {
+      if (args.ids !== undefined) {
+        if (args.id !== undefined) return err("Provide id or ids, not both");
+        return bridge.setSelection(layerIdsArg(args.ids));
+      }
       if (args.id !== undefined && args.id !== null && typeof args.id !== "string") return err("id must be a string or null");
       return bridge.setSelection(typeof args.id === "string" ? args.id : null);
     }
   );
+
+  register({ name: "get_layers", title: "Get layer tree", description: "Read the full bottom-to-top tree, each node's own visibility/lock, and inherited effective states. Groups keep absolute element coordinates. IDs are shared with elements; use this tree for grouping and reparenting.",
+    annotations: { readOnlyHint: true, untrustedContentHint: true }, inputSchema: { type: "object", properties: {} } }, bridge => {
+    const layers = layersOf(bridge.getScene());
+    return { layers, states: [...layerIndex(layers)].map(([id, entry]) => ({ id, parentId: entry.parentId, visible: entry.visible, locked: entry.locked })) };
+  });
+  const idsProperty = { type: "array", minItems: 1, items: { type: "string", minLength: 1 } };
+  register({ name: "group_layers", title: "Group layers", description: "Group consecutive siblings in one undo step. Different parents or nonconsecutive layers fail without changing stacking. Nesting is supported; locked children are included.",
+    inputSchema: { type: "object", required: ["ids"], properties: { ids: idsProperty, id: { type: "string" }, name: { type: "string" } } } }, (bridge, args) => {
+    if (args.id !== undefined && (typeof args.id !== "string" || !args.id)) return err("id must be a non-empty string");
+    if (args.name !== undefined && typeof args.name !== "string") return err("name must be a string");
+    return bridge.editLayers({ kind: "group", ids: layerIdsArg(args.ids), id: args.id as string | undefined, name: args.name as string | undefined });
+  });
+  for (const kind of ["ungroup", "remove"] as const) register({ name: `${kind}_layers`, title: `${kind} layers`,
+    description: kind === "ungroup" ? "Ungroup selected groups, preserving geometry, sibling order and effective visibility/lock. One undo step." : "Delete nodes and their complete subtrees, including locked descendants. Explicit IDs allow editing locked layers. One undo step.",
+    inputSchema: { type: "object", required: ["ids"], properties: { ids: idsProperty } } }, (bridge, args) => bridge.editLayers({ kind, ids: layerIdsArg(args.ids) }));
+  register({ name: "update_layer", title: "Update layer", description: "Rename, show/hide or lock/unlock a group or element. Parent states do not overwrite child states; explicit IDs permit editing locked nodes.",
+    inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" }, name: { type: "string" }, visible: { type: "boolean" }, locked: { type: "boolean" } } } }, (bridge, args) => {
+    if (typeof args.id !== "string" || !args.id) return err("Missing layer id");
+    const patch: { name?: string; visible?: boolean; locked?: boolean } = {};
+    if (args.name !== undefined) { if (typeof args.name !== "string") return err("name must be a string"); patch.name = args.name; }
+    for (const key of ["visible", "locked"] as const) if (args[key] !== undefined) { if (typeof args[key] !== "boolean") return err(`${key} must be boolean`); patch[key] = args[key] as boolean; }
+    if (!Object.keys(patch).length) return err("No layer fields provided");
+    return bridge.editLayers({ kind: "patch", id: args.id, patch });
+  });
+  register({ name: "move_layers", title: "Move layers in tree", description: "Reorder/reparent whole nodes without changing absolute positions. parentId:null means root; beforeId names the sibling immediately above the insertion. Cycles and invalid IDs fail atomically.",
+    inputSchema: { type: "object", required: ["ids", "parentId"], properties: { ids: idsProperty, ...insertionProperties } } }, (bridge, args) => {
+    const target = parseInsertion(args);
+    if (!target) return err("parentId is required");
+    return bridge.editLayers({ kind: "move", ids: layerIdsArg(args.ids), parentId: target.parentId, beforeId: target.beforeId ?? null });
+  });
+  for (const kind of ["translate", "duplicate"] as const) register({ name: `${kind}_layers`, title: `${kind} layers`,
+    description: kind === "translate" ? "Move selected nodes in canvas pixels, including hidden/locked descendants. Parent+child selections move once. One undo step." : "Deep-copy subtrees with independent IDs, above the source at its own level. dx/dy default to 10; use 0 for original coordinates. Returns copied root IDs.",
+    inputSchema: { type: "object", required: ["ids"], properties: { ids: idsProperty, dx: numberProp("Horizontal offset"), dy: numberProp("Vertical offset") } } }, (bridge, args) => {
+    for (const key of ["dx", "dy"]) if (args[key] !== undefined && (typeof args[key] !== "number" || !Number.isFinite(args[key]))) return err(`${key} must be finite`);
+    return bridge.editLayers({ kind, ids: layerIdsArg(args.ids), dx: args.dx as number ?? (kind === "duplicate" ? 10 : 0), dy: args.dy as number ?? (kind === "duplicate" ? 10 : 0) });
+  });
 
   register(
     {
@@ -926,7 +1053,7 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
       name: "export_scene",
       title: "Export scene",
       description:
-        "Export scene text: css / svg / json / lua. Stretch CSS/SVG bake the current dimensions as an embedded PNG while preserving source ID/type for re-import; drawing never uses the library Stretch thumbnail. JSON preserves the scene. Lua sets Basic/Stretch image types; configure IMAGE_PREFAB_ID for images/prefabs and TEXTBOX_PREFAB_ID for native textboxes. Prefab IDs are defined in the script-local PREFAB_IDS table, with no script parameters. Scenes with prefabs support JSON saving and Lua drawing; other export formats reject them. For binary GIA use the in-app export button.",
+        "Export scene text: css / svg / json / lua. JSON and Lua editor snapshots preserve the complete layer tree. CSS/SVG flatten effectively visible content and retain their format limitations. Lua creates native nested groups, including hidden nodes; configure GROUP_PREFAB_ID with an empty root container template, IMAGE_PREFAB_ID for images/prefabs and TEXTBOX_PREFAB_ID for textboxes. Prefab IDs are defined in PREFAB_IDS. Stretch CSS/SVG bake dimensions into a PNG while keeping source settings for re-import. Visible prefabs require Lua drawing. For binary GIA use the in-app export button.",
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       inputSchema: {
         type: "object",

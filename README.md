@@ -24,6 +24,7 @@ The **Quick start** tour opens on your first visit. Reopen it any time with **He
 - **Game image assets**: a built-in library with search and category filters, Basic/Stretch image types, tinting for monochrome assets, and layer ordering.
 - **Editable textboxes**: rich text, font sizing, outline and alignment, exported as native textboxes in the game.
 - **Comfortable editing**: multi-select, marquee selection, group moves, copy and paste, undo and redo, with shortcuts for common actions.
+- **Primitive groups**: nested groups with a layer tree, visibility, locking, duplication and reusable group favorites. Lua and container-node GIA preserve native nested containers.
 - **Image masks**: masks, feathering and progress fill are exported with Lua or container-node GIA. A dashed contour and shaded overlay show you what is hidden.
 - **Prefabs**: look up a thumbnail by prefab ID and drag it onto the canvas for drawing with Lua.
 
@@ -40,6 +41,8 @@ The **Quick start** tour opens on your first visit. Reopen it any time with **He
 
 The canvas background is a viewing preference. Add a full-canvas rectangle if the exported artwork needs a solid background. Web mask previews are approximations; check the final result in the game.
 
+Existing JSON imports directly: files without `layers` become flat trees ordered by `zIndex`. JSON and Lua editor snapshots preserve the complete tree. PNG, CSS, SVG and asset-group GIA flatten effectively visible content and retain their format limitations. Grouped Lua requires `GROUP_PREFAB_ID`, the index of an empty client container saved only as a template. Group scaling, rotation, opacity and masks are deferred; moving a group translates all its members.
+
 ## Useful shortcuts
 
 Use `Ctrl` on Windows/Linux or `⌘` on macOS.
@@ -47,19 +50,22 @@ Use `Ctrl` on Windows/Linux or `⌘` on macOS.
 - Shift-click: add/remove canvas selections; Shift-click in Layers: select a range.
 - Drag empty space: marquee selection. Space-drag or middle-drag: pan the view.
 - `Ctrl/⌘+A`, `C`, `X`, `V`, `D`: select all, copy, cut, paste, duplicate.
+- `Ctrl/⌘+G`: group consecutive siblings; `Ctrl/⌘+Shift+G`: ungroup. `Ctrl/⌘+Shift+L`: toggle locking. Drag tree rows to reorder or reparent.
 - Arrow keys: move 1px; Shift+arrow: 10px. Delete removes selected elements.
 - `Ctrl/⌘+Z`: undo; `Ctrl/⌘+Shift+Z` or `Ctrl/⌘+Y`: redo.
 - Click **Shortcuts** or press `?` for the full list. Text fields and dialogs keep their own keys.
 
+At levels with two or more groups, click selects a group and double-click enters it. With only one group, click selects its contents directly. The Layers panel can select any node, including locked ones. Locking prevents canvas selection and dragging; explicit property edits remain available. Adding or pasting inserts above the selected node at the same level. With no selection, content goes to the top of the entered group or canvas root. Save & Apply saves root elements and complete root groups as independent reusable items.
+
 ## Use with AI / WebMCP
 
-If your browser or AI client supports WebMCP, you can hand the canvas over to an AI. It can search assets, look at the canvas, edit in bulk, import, export and undo. Once the editor is open, ask it to list the tools on the current page, then describe what you want, for example:
+If your browser or AI client supports WebMCP, you can hand the canvas over to an AI. It can search assets, look at the canvas, edit in bulk, import, export and undo. Once the editor is open, ask it to call `get_editor_guide` for examples of reading the canvas, layers, assets and previews. Then describe what you want it to do in that tab, for example:
 
 > Keep the existing artwork and make a 600×400 title card with a dark background, three image elements and a centered title. Export JSON when finished.
 
 The AI works on the open page; this project does not provide a standalone MCP server. If the AI does not find any tools, check that the browser integration exposes `document.modelContext.registerTool`. Ordinary browsers can still use the editor manually.
 
-[WebMCP setup and examples](docs/webmcp.md) · [Reusable AI skills](skills/)
+[WebMCP setup, readable data and examples](docs/webmcp.md) · [Reusable AI skills](skills/)
 
 ## Run locally
 

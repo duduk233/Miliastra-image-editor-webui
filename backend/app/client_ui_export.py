@@ -15,6 +15,7 @@ import math
 import struct
 
 from .lua_mask import mask_active
+from .scene_layers import export_layers, walk_layers
 
 FIRST_GUID = 1073741825
 GAME_VERSION = "7.1.0"
@@ -102,8 +103,8 @@ def _name_component(name):
     return _blob(12, _text(501, name)) + _uint(501, 2) + _uint(502, 15)
 
 
-def _type_component(guid):
-    value = _blob(17) + _uint(501, 7)
+def _type_component(guid, visible=True):
+    value = _blob(17, b"" if visible else _uint(503, 1)) + _uint(501, 7)
     kind = 86
     return (_blob(14, value) + _uint(501, 4) + _uint(502, kind)
             + _blob(503, _details(guid, 5, kind, _blob(14, value))))
@@ -209,8 +210,8 @@ def _unit(guid, name, components, children=(), parent=None, template=False):
 
 def _control(guid, name, tag, children=(), parent=None, offset=(0, 0), size=(0, 0),
              pivot=(.5, .5), rotation=(0, 0, 0), color=0xFFFFFFFF, asset=100001, mask=False,
-             template=False, fill=None, soft=None, stretch=True):
-    components = [_name_component(name), _type_component(guid),
+             template=False, fill=None, soft=None, stretch=True, visible=True):
+    components = [_name_component(name), _type_component(guid, visible),
                   _transform(guid, 25 if tag == 78 else 23, offset, size, pivot, rotation),
                   _slot(guid, 73)]
     if tag == 83:
@@ -271,13 +272,15 @@ def build_container_node_gia(scene, name=""):
     height = _number(canvas.get("height", 0), "画布高度", positive=True)
     label = str(name or "").strip() or "scene"
 
-    ordered = sorted(scene.get("elements") or [],
-                     key=lambda item: (0 if item.get("isBackground") else 1, item.get("zIndex") or 0))
+    layers = export_layers(scene)
+    entries = list(walk_layers(layers))
+    by_id = {element["id"]: element for element in scene.get("elements") or []}
+    ordered = [by_id[node["id"]] for node, _, _, _ in entries if node["kind"] == "element"]
     mask = canvas.get("mask") or {}
     masked = bool(mask.get("enabled"))
     if masked and int(mask.get("shapeType") or 1) != 1:
         raise ValueError("容器节点导出目前只支持矩形裁剪")
-    if not ordered:
+    if not entries:
         raise ValueError("当前场景没有可导出的图元")
     unsupported = [item.get("name") or item.get("id") or "" for item in ordered
                    if item.get("type") not in _IMAGE_TYPES]
@@ -306,19 +309,25 @@ def build_container_node_gia(scene, name=""):
     if masked:
         canvas_mask_id = next_id
         next_id += 1
-    plans = []
-    for element in ordered:
+    plans, control_ids = {}, {}
+    for node, _, _, _ in entries:
+        if node["kind"] == "group":
+            control_ids[node["id"]] = next_id
+            next_id += 1
+            continue
+        element = by_id[node["id"]]
         entry = element.get("luaMask")
         wrapper_id = None
         if mask_active(entry):
             wrapper_id = next_id
             next_id += 1
-        plans.append((element, entry, wrapper_id, next_id))
+        plans[node["id"]] = (element, entry, wrapper_id, next_id)
+        control_ids[node["id"]] = wrapper_id or next_id
         next_id += 1
     if next_id - 1 > 2147483647:
         raise ValueError("图元数量超出 GIA 控件编号范围")
 
-    top_ids = [wrapper_id or element_id for _, _, wrapper_id, element_id in plans]
+    top_ids = [control_ids[node["id"]] for node in layers]
     units = [_control(root_id, label, 78, children=[canvas_mask_id] if masked else top_ids,
                       size=(width, height), template=True)]
     mask_x, mask_y = 0.0, 0.0
@@ -334,7 +343,19 @@ def build_container_node_gia(scene, name=""):
                               offset=(mask_x, mask_y), size=mask_size,
                               color=0x00FFFFFF, mask=True))
 
-    for index, (element, entry, wrapper_id, element_id) in enumerate(plans, 1):
+    index = 0
+    for node, parent, _, _ in entries:
+        native_parent = control_ids[parent] if parent else canvas_mask_id if masked else root_id
+        parent_x, parent_y = (0, 0) if parent else (mask_x, mask_y)
+        visible = node.get("visible", True)
+        if node["kind"] == "group":
+            units.append(_control(control_ids[node["id"]], node.get("name") or node["id"], 78,
+                                  children=[control_ids[child["id"]] for child in node["children"]],
+                                  parent=native_parent, offset=(-parent_x, -parent_y),
+                                  size=(width, height), visible=visible))
+            continue
+        index += 1
+        element, entry, wrapper_id, element_id = plans[node["id"]]
         cx, cy, w, h = _element_geometry(element, width, height, index)
         asset = element.get("imageAssetId") if element.get("type") == "image" else _ASSETS[element["type"]]
         if wrapper_id is not None:
@@ -345,20 +366,20 @@ def build_container_node_gia(scene, name=""):
                 _number(h if entry.get("height") is None else entry["height"], "蒙版高度"),
             )
             units.append(_control(wrapper_id, f"{index}-mask", 83, children=[element_id],
-                                  parent=canvas_mask_id if masked else root_id,
-                                  offset=(mask_center[0] - mask_x, mask_center[1] - mask_y),
+                                  parent=native_parent,
+                                  offset=(mask_center[0] - parent_x, mask_center[1] - parent_y),
                                   size=mask_size, color=0x00FFFFFF,
                                   asset=entry.get("imageId", 100001), mask=True, soft=entry,
-                                  stretch=entry.get("imageType") != "basic"))
+                                  stretch=entry.get("imageType") != "basic", visible=visible))
             parent_id = wrapper_id
             offset = (cx - mask_center[0], cy - mask_center[1])
         else:
-            parent_id = canvas_mask_id if masked else root_id
-            offset = (cx - mask_x, cy - mask_y)
+            parent_id = native_parent
+            offset = (cx - parent_x, cy - parent_y)
         units.append(_control(element_id, str(index), 83, parent=parent_id,
                               offset=offset, size=(w, h),
                               rotation=_rotation(element), color=_packed_color(element),
-                              asset=asset, fill=entry))
+                              asset=asset, fill=entry, visible=True if wrapper_id else visible))
 
     # 主资产就是容器节点模板；附件只含它的后代，不添加服务端包装层。
     payload = (_blob(1, units[0]) + b"".join(_blob(2, unit) for unit in units[1:])

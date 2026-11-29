@@ -5,19 +5,43 @@
 ## 连接当前页面
 
 1. 在支持页面 WebMCP 的浏览器／AI 集成中打开[在线编辑器](https://qx.070077.xyz/)或本地 `http://localhost:8439/`。
-2. 让 AI 列出当前标签页提供的工具，确认能看到 `get_scene`、`search_assets`、`add_elements` 等。
-3. 描述想做的画面、尺寸、是否保留已有内容和交付格式。AI 与你的手工操作共用当前画布及撤销历史。
+2. 让 AI 列出当前标签页提供的工具，再调用 `get_editor_guide({})`。这个只读工具会返回查询入口、示例参数和预览与导出的适用范围。
+3. 请 AI 先查看当前画布，再说明想做的画面、尺寸、要保留的内容和交付格式。AI 与你的手工操作共用当前画布及撤销历史。
 
-页面使用 `document.modelContext.registerTool` 注册工具。仅安装通用 MCP 客户端不一定能发现它：浏览器集成需要提供这个接口并转发页面工具。本项目没有需要配置 `command` 或独立端口的 MCP 服务。
+页面使用 `document.modelContext.registerTool` 注册工具，由浏览器集成将工具转发给 AI。工具列表为空时，检查浏览器集成是否提供该接口，启用后刷新编辑器，再列一次工具。下文的 `工具名(JSON 参数)` 表示在 AI 客户端中调用工具。
 
-If tools are missing, check the browser integration, reload the editor after enabling it, and list the tools again. The editor still works manually without WebMCP. Tool calls below show **tool name + JSON arguments**; they are not browser-console globals.
+使用 Chrome 的 WebMCP 测试功能时，在 `chrome://flags/#enable-webmcp-testing` 启用后重启浏览器。[Chrome WebMCP 文档](https://developer.chrome.com/docs/ai/webmcp)
+
+在编辑器顶部，也可以通过「上手」→「WebMCP 能力与示例」打开本页。
+
+## 能读取什么
+
+| 想了解 | 调用示例 | 返回信息 |
+|---|---|---|
+| 当前画布概况 | `get_scene({"summary":true})` | 画布尺寸和 GIA 遮罩配置、来源名称和格式、导入警告、图元数量。 |
+| 完整场景 | `get_scene({})` | 概况中的画布和来源信息、全部图元、场景图形库的预设和已保存项。传 `includeLibrary:false` 可省略图形库。 |
+| 分组和继承状态 | `get_layers({})` | 底→顶的完整树，组／图元自身显隐、锁定，以及每个节点的父级与有效状态。`get_scene` 也返回完整 `layers`；分页只裁切 `elements`，分页结果不是可直接回导的完整场景。 |
+| 指定图层 | `list_elements({"type":"image","details":true,"limit":20})` | 默认返回 ID、名称、类型和层级。`details:true` 还可读取位置、尺寸、旋转、颜色、透明度，以及适用的文字、素材和图元蒙版字段。支持按名称、类型、ID 或区域筛选，翻页时把 `nextOffset` 传给 `offset`。 |
+| 素材分类和用途 | `list_asset_categories({})`、`list_asset_uses({"category":"icons"})` | 分类、用途分组、筛选码和对应的素材数量。 |
+| 搜索图片素材 | `search_assets({"category":"icons","limit":10})` | 匹配的六位素材 ID、描述、用途、原图和预览地址。可按分类、用途、关键词和单色／彩色组合筛选。 |
+| 单张素材详情 | `get_asset_info({"id":100001})` | 原图和缩略图地址、素材元数据、切片边框、支持的基础／拉伸模式和默认尺寸。这里的 ID 可替换为搜索结果的 ID。 |
+| 素材看图和打包 | `preview_assets({"category":"icons","limit":8})`、`prepare_asset_pack({"ids":[100001]})` | 前者返回带 ID 的原图总览，后者返回匹配数量和 ZIP 下载请求。另发请求可下载原图、清单和总览。 |
+| 元件详情 | `get_prefab_info({"id":20001003})` | 按准确的元件 ID 查询名称、分类和可用的缩略图地址、像素尺寸。 |
+| 画布预览 | `get_canvas_preview({"maxSize":512,"output":"image"})` | 当前画布或指定区域的 PNG／JPEG。含元件或启用图元蒙版、羽化或填充的作品请查看浏览器中的画布。 |
+| 场景导出文本 | `export_scene({"format":"json"})` | `content` 中的场景文本。JSON 可保存完整场景。Lua、CSS 和 SVG 按图元兼容性导出。GIA 走网页导出菜单或 HTTP API。 |
+
+读取范围是当前标签页的场景和已发布素材目录。临时选择、缩放、查看背景与撤销历史属于编辑器界面或会话状态。需要定位图元时，从 `list_elements` 取得 ID。
+
+### 只读查询示例
+
+> 请调用 `get_editor_guide`，再用只读工具告诉我当前画布的尺寸、图元数量，以及前 10 个图层的名称和类型。
 
 ## 建议工作流
 
 1. `get_scene({"summary":true})` 查看当前画布；用 `list_elements` 定位已有图元。
 2. 找素材：`list_asset_categories` → `list_asset_uses` / `search_assets` → `get_asset_info` / `preview_assets`。按返回 ID 使用素材。
 3. 优先用 `add_elements` / `update_elements` / `remove_elements` 批量编辑，每批只产生一步撤销。
-4. 检查画面。普通作品可用 `get_canvas_preview`；含元件或启用蒙版的作品请查看网页画布截图，该工具的 PNG 出口不支持这些效果。
+4. 按上表选择工具检查画面，再用图元 ID 调整需要修改的部分。
 5. `export_scene({"format":"json"})` 保存；需要游戏脚本时导出 Lua。
 
 示例：调用 `add_elements`，参数如下：
@@ -38,11 +62,13 @@ If tools are missing, check the browser integration, reload the editor after ena
 
 | 用途 | 工具 |
 |---|---|
+| 接入指引 | `get_editor_guide` |
 | 查看场景 | `get_scene`、`list_elements`、`get_canvas_preview` |
 | 素材发现 | `list_asset_categories`、`list_asset_uses`、`search_assets`、`get_asset_info` |
 | 看图与素材包 | `preview_assets`、`prepare_asset_pack` |
 | 元件查询 | `get_prefab_info` |
 | 编辑 | `add_element(s)`、`update_element(s)`、`remove_element(s)`、`set_elements` |
+| 分组与图层 | `get_layers`、`group_layers`、`ungroup_layers`、`update_layer`、`move_layers`、`translate_layers`、`duplicate_layers`、`remove_layers` |
 | 画布与选择 | `set_canvas`、`set_selection`、`clear_canvas` |
 | 导入导出 | `import_source`、`export_scene` |
 | 历史 | `undo`、`redo` |
@@ -51,13 +77,23 @@ If tools are missing, check the browser integration, reload the editor after ena
 
 ## 使用注意
 
-- `set_elements` 替换全部图元；`import_source` 替换整个场景。只想局部调整时用 update。
+- `set_elements` 替换全部图元并重建平铺图层；`import_source` 替换整个场景。只想局部调整时用 update。
 - 图片用 `type:"image"` + `imageAssetId`；元件用 `type:"prefab"` + `prefabId`。它们都不是 Lua 的控件模板索引。
 - 图片类型、三轴旋转和 `luaMask` 可通过新增／更新工具配置。蒙版字段部分更新会合并；`luaMask:null` 清除设置。
 - `get_canvas_preview` 默认返回 data URL；支持图片内容的客户端可传 `output:"image"`。预览不含选择框。
 - `preview_assets` 使用原图总览，最多 48 张；拉伸缩略图可从 `get_asset_info` 获取。`prepare_asset_pack` 仅返回下载请求，需再发起下载。
-- `set_selection` 目前选择单个图元；批量编辑用 ID 列表，不依赖手工多选状态。
+- `set_selection` 接受单个组／图元的 `id`，或多个节点的 `ids`；明确 ID 可以选中隐藏／锁定节点。批量编辑不依赖手工选择。
 - 导出文本可选 `json/css/svg/lua`。GIA 用页面导出按钮或 HTTP API。保存、复制前读取最新场景，工具失败后先确认状态，避免重复添加。
+
+## 分组编辑示例
+
+先用 `get_layers` 确认父级和底→顶顺序。`group_layers({"ids":["panel","title"],"id":"card","name":"标题卡"})` 只接受同级连续节点；不连续或跨父级会失败，场景不变。`ungroup_layers({"ids":["card"]})` 保持位置、层序及有效显隐。
+
+`translate_layers({"ids":["card"],"dx":20,"dy":0})` 平移整组，包括隐藏和锁定成员。`move_layers({"ids":["title"],"parentId":"card","beforeId":null})` 改变归属，放到组最上方且保留画布绝对坐标；`beforeId` 非空表示插在该同级节点下方，`parentId:null` 表示根层。禁止移入自身或后代。
+
+`update_layer({"id":"card","visible":false})` 隐藏组；`locked` 和 `name` 也可修改。锁定仅限制画布误操作，明确 ID 的工具编辑仍允许。`duplicate_layers({"ids":["card"],"dx":10,"dy":10})` 深复制并返回新根 ID；传 0 可原位复制。`remove_layers` 删除整个子树，父子同时在 `ids` 中只处理一次。
+
+`add_element(s)` 默认按当前选择同级插入，也接受调用顶层的 `parentId` 和 `beforeId` 指定位置。仅修改 `zIndex` 不允许打散一个组；换父级用 `move_layers`。以上场景操作均原子提交且可撤销。
 
 ## 可选技能
 

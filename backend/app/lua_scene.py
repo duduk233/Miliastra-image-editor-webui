@@ -8,6 +8,8 @@ import math
 from pathlib import Path
 import re
 from .lua_mask import RUNTIME as MASK_RUNTIME, dump_mask, mask_active, validate_mask
+from . import lua_layers
+from .scene_layers import has_groups
 
 MAX_CONTENT_SIZE = 10 * 1024 * 1024
 MAX_DEPTH = 64
@@ -251,6 +253,9 @@ def read_drawing(source):
                 if not isinstance(masks, list) or len(masks) != count:
                     raise ValueError(f"{declaration} must contain one mask record per control")
                 drawing[key] = [validate_mask(value) for value in masks]
+        layers = lua_layers.read_tables(source, _literal, len(rows), len(drawing.get("textboxes", [])))
+        if layers is not None:
+            drawing["layers"] = layers
         return drawing
     width, height = (_number(_literal(source, name)) for name in ("IMG_WIDTH", "IMG_HEIGHT"))
     if width <= 0 or height <= 0:
@@ -282,7 +287,7 @@ def dumps(scene, gia_data=None, name=""):
     """Adapt the upstream emitter and preserve the editor scene in an inert comment."""
     # Validate all metadata too (json.dumps rejects non-finite numeric fields).
     json.dumps(scene, allow_nan=False)
-    if any(item.get("type") in ("prefab", "textbox", "image") or item.get("rotationX") or item.get("rotationY") or item.get("luaMask") is not None for item in scene["elements"]):
+    if lua_layers.needs_layer_runtime(scene) or any(item.get("type") in ("prefab", "textbox", "image") or item.get("rotationX") or item.get("rotationY") or item.get("luaMask") is not None for item in scene["elements"]):
         script = _control_script(scene, gia_data, name)
     elif gia_data is not None:
         script = gia.build_gia_lua(gia_data, name or "千星图片编辑器")
@@ -386,8 +391,12 @@ def _control_script(scene, gia_data, name):
     has_mask_data = any(item.get("luaMask") is not None for item in scene["elements"])
     needs_masks = any(mask_active(item.get("luaMask")) for item in scene["elements"])
     variables = {}
-    for item in sorted(scene["elements"], key=lambda item: (0 if item["isBackground"] else 1, item["zIndex"])):
+    layer_runtime = lua_layers.needs_layer_runtime(scene)
+    image_ids, text_ids = [], []
+    grouped = has_groups(scene)
+    for item in sorted(scene["elements"], key=lambda item: (0 if grouped or item["isBackground"] else 1, item["zIndex"])):
         if item["type"] == "textbox":
+            text_ids.append(item["id"])
             text_masks.append(dump_mask(item.get("luaMask")))
             textboxes.append({key: item[key] for key in ("name", "x", "y", "width", "height", "rotation", "textBox")})
             textboxes[-1].update({key: item[key] for key in ("rotationX", "rotationY") if item.get(key)})
@@ -395,6 +404,7 @@ def _control_script(scene, gia_data, name):
             continue
         if not _is_image_element(item):
             continue
+        image_ids.append(item["id"])
         order.append([1, len(rows) + 1])
         image_masks.append(dump_mask(item.get("luaMask")))
         rotations.append([item.get("rotationX", 0), item.get("rotationY", 0)])
@@ -419,6 +429,9 @@ def _control_script(scene, gia_data, name):
         lines += ["local TEXTBOX_PREFAB_ID = 0 -- 必填：文本框控件模板索引ID",
                   "-- 字号自适应由每个文本框的 autoSize 显式设置，默认开启；minFontSize 为最小字号。"]
     lines += ["local BASE_SCALE = 1", "local OFFSET_X = 0", "local OFFSET_Y = 0"]
+    if layer_runtime:
+        lines.append("local GROUP_PREFAB_ID = 0 -- 有图元组时必填：仅存为模板的空容器控件索引")
+        lines.extend("local " + key + " = " + _lua_literal(value) for key, value in lua_layers.build_tables(scene, image_ids, text_ids).items())
     if bindings:
         lines += ["-- 元件 ID 在 PREFAB_IDS 中定义，无需创建客户端脚本参数。", "local PREFAB_IDS = {"]
         lines += [f"    [{_lua_literal(configuration)}] = {prefab_id}," for configuration, prefab_id in variables.items()]
@@ -505,6 +518,12 @@ def _control_script(scene, gia_data, name):
                     item.x - ROOT[3] / 2, ROOT[4] / 2 - item.y,
                     box.anchorMinX, box.anchorMinY, box.anchorMaxX, box.anchorMaxY, box.pivotX, box.pivotY)
                 text:SetActive(true)''')
+    if layer_runtime:
+        image_body = "            local parent = LayerParent(IMAGE_LAYERS[index], parent)\n" + image_body
+        image_body += "\n            image:SetVisible(true)"
+        image_body += "\n            RegisterLayer(IMAGE_LAYERS[index], image, " + ("frame and frame.control" if has_mask_data else "nil") + ")"
+        text_body = "                local parent = LayerParent(TEXT_LAYERS[index], parent)\n" + text_body
+        text_body += "\n                RegisterLayer(TEXT_LAYERS[index], text, " + ("frame and frame.control" if has_mask_data else "nil") + ")"
     if textboxes:
         image_body = "\n".join("    " + line for line in image_body.splitlines())
         loop = '''        for _, entry in ipairs(DRAW_ORDER) do
@@ -519,10 +538,11 @@ def _control_script(scene, gia_data, name):
     else:
         loop = '        for index, item in ipairs(ELEMENTS) do\n' + image_body + '\n        end'
     runtime = runtime[:runtime.index(before)] + (prefix if bindings else "") + loop + runtime[body_end + len('\n        end'):]
-    if textboxes:
+    if textboxes or layer_runtime:
         check = 'if type(IMAGE_PREFAB_ID) ~= "number" or IMAGE_PREFAB_ID <= 0 or IMAGE_PREFAB_ID % 1 ~= 0 then'
         image_needed = 'true' if needs_masks else '#ELEMENTS > 0'
         runtime = runtime.replace(check, f'if {image_needed} and (type(IMAGE_PREFAB_ID) ~= "number" or IMAGE_PREFAB_ID <= 0 or IMAGE_PREFAB_ID % 1 ~= 0) then')
+    if textboxes:
         runtime = runtime.replace('    local parent = script.object', '''    if type(TEXTBOX_PREFAB_ID) ~= "number" or TEXTBOX_PREFAB_ID <= 0 or TEXTBOX_PREFAB_ID % 1 ~= 0 then
         printerr("[GIA绘制] 请填写 TEXTBOX_PREFAB_ID：客户端文本框控件模板索引ID")
         return
@@ -535,12 +555,19 @@ local function TextColor(hex, opacity)
     return Color.FromRGBA(tonumber(string.sub(hex, 2, 3), 16), tonumber(string.sub(hex, 4, 5), 16), tonumber(string.sub(hex, 6, 7), 16), math.floor(opacity * 255))
 end
 ''' + runtime
-    if has_mask_data:
-        runtime = runtime.replace("local created = {}", "local created = {}\n" + MASK_RUNTIME, 1)
+    if layer_runtime:
+        runtime = lua_layers.RUNTIME + runtime
+        runtime = runtime.replace("    local ok, err = pcall(function()\n", "    local ok, err = pcall(function()\n" + lua_layers.BUILD, 1)
+        runtime = runtime.replace("    end)\n    if not ok then", lua_layers.ORDER + "    end)\n    if not ok then", 1)
+        runtime = runtime.replace("    created = {}\nend", "    created = {}\n    layerGroups, layerControls = {}, {}\nend", 1)
+    if has_mask_data or layer_runtime:
+        if has_mask_data:
+            runtime = runtime.replace("local created = {}", "local created = {}\n" + MASK_RUNTIME, 1)
         runtime = runtime.replace("        game.DestroyClientUIControl(created[i])",
                                   "        if created[i].alive then game.DestroyClientUIControl(created[i]) end")
         runtime = runtime.replace("function OnDestroy()\n    Clear()\nend",
-                                  "function OnDestroy()\n    created = {} -- 宿主销毁负责回收子树，不重复 Destroy。\nend")
+                                  "function OnDestroy()\n    created = {} -- 宿主销毁负责回收子树，不重复 Destroy。\n" +
+                                  ("    layerGroups, layerControls = {}, {}\n" if layer_runtime else "") + "end")
         # Instantiate/activation can synchronously reenter lifecycle callbacks.
         runtime = runtime.replace("function OnStart()\n    Clear()", "local building = false\nlocal function Build()\n    Clear()", 1)
         runtime += '''
@@ -676,8 +703,9 @@ def drawing_to_scene(drawing):
         for index, item in enumerate(elements):
             item["zIndex"] = index
     warnings.append("Imported drawing data only; runtime template IDs, auto-fit, scale and offsets are not applied to the canvas.")
-    return {"canvas": {"width": width, "height": height, "background": "transparent"}, "elements": elements,
-            "meta": {"sourceType": "lua", "warnings": warnings}}
+    scene = {"canvas": {"width": width, "height": height, "background": "transparent"}, "elements": elements,
+             "meta": {"sourceType": "lua", "warnings": warnings}}
+    return lua_layers.restore_layers(scene, drawing["layers"]) if "layers" in drawing else scene
 
 
 def loads(content):

@@ -119,6 +119,7 @@ class PrefabElementTests(unittest.TestCase):
         scene = prefab_scene()
         second = scene.elements[0].model_copy(update={'id': 'second', 'prefabId': 30005016, 'zIndex': 2})
         scene.elements.append(second)
+        scene.layers = None
         with self.assertRaises(HTTPException) as failure:
             export_lua(ExportRequest(scene=scene))
         self.assertIn('different IDs', failure.exception.detail)

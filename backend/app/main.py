@@ -20,13 +20,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, StrictBool, StrictInt
+from pydantic import BaseModel, Field, StrictBool, StrictInt, model_validator
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont, PngImagePlugin
 
 from . import client_ui_export, image_library, image_stretch, lua_scene, prefab_library
 from .image_library import fetch_sprite_bytes, sprite_url
 from .rotation import rotation_matrix
 from .lua_mask import LuaMaskModel, fill_active, mask_active
+from .scene_layers import LayerNodeModel, layer_ids, normalize_layers, visible_ids
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 STATIC_DIR = ROOT_DIR / "backend" / "app" / "static"
@@ -250,11 +251,26 @@ class LibraryBaseShapePresetModel(BaseModel):
     height: float
 
 
+class SceneFragmentModel(BaseModel):
+    elements: list[SceneElementModel] = Field(default_factory=list)
+    layers: list[LayerNodeModel] = Field(default_factory=list)
+
+
 class LibrarySavedItemModel(BaseModel):
     id: str
     name: str
     category: str = "基础形状"
-    element: SceneElementModel
+    element: SceneElementModel | None = None
+    layer: LayerNodeModel | None = None
+    group: SceneFragmentModel | None = None
+
+    @model_validator(mode="after")
+    def check_content(self):
+        if (self.element is None) == (self.group is None):
+            raise ValueError("Saved item requires exactly one element or group")
+        if self.layer is not None and (self.element is None or self.layer.kind != "element" or self.layer.id != self.element.id):
+            raise ValueError("Saved element layer must reference its element")
+        return self
 
 
 class SceneLibraryModel(BaseModel):
@@ -267,6 +283,7 @@ class SceneLibraryModel(BaseModel):
 class SceneDocumentModel(BaseModel):
     canvas: CanvasModel = Field(default_factory=CanvasModel)
     elements: list[SceneElementModel] = Field(default_factory=list)
+    layers: list[LayerNodeModel] | None = None
     meta: MetaModel = Field(default_factory=MetaModel)
     library: SceneLibraryModel = Field(default_factory=SceneLibraryModel)
 
@@ -496,12 +513,12 @@ def export_css(request: ExportRequest) -> Response:
 @app.post("/api/export/lua")
 def export_lua(request: ExportRequest) -> Response:
     scene, _ = resolve_scene_image_types(normalize_scene(request.scene))
-    image_scene = scene.model_copy(update={
+    image_scene = flat_scene(scene, visible_only=False).model_copy(update={
         # The unchanged upstream GIA-to-Lua parser handles Z-only records.
         # XY are carried separately by our ROTATIONS adapter, never discarded
         # from the user scene, GIA download or final Lua draw calls.
         "elements": [element.model_copy(update={"rotationX": 0.0, "rotationY": 0.0, "luaMask": None})
-                     for element in scene.elements if element_asset_id(element) is not None]
+                      for element in flat_scene(scene, visible_only=False).elements if element_asset_id(element) is not None]
     })
     try:
         gia_bytes = None
@@ -641,6 +658,22 @@ def parse_image_type_fields(value: str | None) -> dict:
 
 
 def normalize_scene(scene: SceneDocumentModel) -> SceneDocumentModel:
+    # Legacy files may contain missing/duplicate IDs. Repair only before a tree exists.
+    if scene.layers is None:
+        seen_ids = set()
+        legacy = []
+        for element in scene.elements:
+            value = element.id
+            if not value or value in seen_ids:
+                value = new_id()
+                element = element.model_copy(update={"id": value})
+            seen_ids.add(value)
+            legacy.append(element)
+        scene = scene.model_copy(update={"elements": legacy})
+    try:
+        layers = normalize_layers(scene.elements, scene.layers)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     canvas_width = max(1, scene.canvas.width)
     canvas_height = max(1, scene.canvas.height)
     canvas = CanvasModel(
@@ -651,7 +684,8 @@ def normalize_scene(scene: SceneDocumentModel) -> SceneDocumentModel:
         mask=normalize_canvas_mask(scene.canvas.mask, canvas_width, canvas_height),
     )
     elements: list[SceneElementModel] = []
-    sorted_elements = sorted(scene.elements, key=lambda item: item.zIndex)
+    by_id = {element.id: element for element in scene.elements}
+    sorted_elements = [by_id[value] for value in layer_ids(layers)]
 
     for index, element in enumerate(sorted_elements):
         shape_type = element.type if element.type in SHAPE_TYPES else "rectangle"
@@ -730,6 +764,7 @@ def normalize_scene(scene: SceneDocumentModel) -> SceneDocumentModel:
     return SceneDocumentModel(
         canvas=canvas,
         elements=elements,
+        layers=layers,
         meta=MetaModel(
             sourceType=scene.meta.sourceType,
             sourceName=scene.meta.sourceName,
@@ -876,6 +911,7 @@ def fit_scene_canvas_to_elements(
             background=scene.canvas.background,
         ),
         elements=shifted_elements,
+        layers=scene.layers,
         meta=MetaModel(
             sourceType=scene.meta.sourceType,
             sourceName=scene.meta.sourceName,
@@ -908,6 +944,10 @@ def normalize_library(library: SceneLibraryModel) -> SceneLibraryModel:
 
     saved_items: list[LibrarySavedItemModel] = []
     for index, item in enumerate(library.savedItems):
+        if item.group is not None:
+            fragment = normalize_scene(SceneDocumentModel(elements=item.group.elements, layers=item.group.layers))
+            saved_items.append(item.model_copy(update={"group": SceneFragmentModel(elements=fragment.elements, layers=fragment.layers)}))
+            continue
         shape_type = item.element.type if item.element.type in SHAPE_TYPES else "rectangle"
         prefab_id, prefab_variable = normalize_prefab_binding(item.element) if shape_type == "prefab" else (None, None)
         saved_asset_id = item.element.imageAssetId if shape_type == "image" else None
@@ -919,6 +959,7 @@ def normalize_library(library: SceneLibraryModel) -> SceneLibraryModel:
                 id=item.id or f"saved-{index}",
                 name=item.name or f"{shape_type}-{index + 1}",
                 category=item.category or "基础形状",
+                layer=item.layer,
                 element=SceneElementModel(
                     id=item.element.id or new_id(),
                     name=item.element.name or item.name or "",
@@ -998,6 +1039,7 @@ def parse_json_scene(content: str) -> SceneDocumentModel:
             {
                 "canvas": payload.get("canvas", {}),
                 "elements": payload.get("elements", []),
+                "layers": payload.get("layers"),
                 "meta": payload.get("meta", {"sourceType": "json", "sourceName": "", "warnings": []}),
                 "library": payload.get("library", {}),
             }
@@ -1010,6 +1052,7 @@ def parse_json_scene(content: str) -> SceneDocumentModel:
         scene = SceneDocumentModel(
             canvas=CanvasModel(),
             elements=elements,
+            layers=payload.get("layers"),
             meta=MetaModel(sourceType="json", sourceName="", warnings=warnings),
         )
         return normalize_scene(
@@ -1573,7 +1616,20 @@ def parse_svg_scene(content: str) -> SceneDocumentModel:
     return normalize_scene(scene)
 
 
+def flat_scene(scene: SceneDocumentModel, *, visible_only: bool = True) -> SceneDocumentModel:
+    if scene.layers is None:
+        return scene
+    keep = visible_ids([node.model_dump() for node in scene.layers]) if visible_only else {e.id for e in scene.elements}
+    grouped = any(node.kind == "group" for node in scene.layers)
+    by_id = {element.id: element for element in scene.elements}
+    elements = [by_id[value] for value in layer_ids(scene.layers) if value in by_id and value in keep]
+    if grouped:
+        elements = [e.model_copy(update={"isBackground": False}) for e in elements]
+    return scene.model_copy(update={"elements": elements, "layers": None})
+
+
 def scene_to_css(scene: SceneDocumentModel, image_metas: dict[int, dict] | None = None) -> str:
+    scene = flat_scene(scene)
     require_supported_draw_format(scene, "CSS")
     stretch_urls = stretched_data_urls(scene, image_metas)
     lines = [
@@ -1675,6 +1731,7 @@ def scene_to_css(scene: SceneDocumentModel, image_metas: dict[int, dict] | None 
 
 
 def scene_to_svg(scene: SceneDocumentModel, image_metas: dict[int, dict] | None = None, *, _stretch_urls: dict[str, str] | None = None) -> str:
+    scene = flat_scene(scene)
     require_supported_draw_format(scene, "SVG")
     stretch_urls = stretched_data_urls(scene, image_metas) if _stretch_urls is None else _stretch_urls
     sorted_elements = sorted(scene.elements, key=lambda item: item.zIndex)
@@ -1835,7 +1892,8 @@ def load_stretch_metas(elements: list[SceneElementModel]) -> dict[int, dict]:
 
 def resolve_scene_image_types(scene: SceneDocumentModel) -> tuple[SceneDocumentModel, dict[int, dict]]:
     """Nonzero borders permit and default to Stretch; all other sprites only permit Basic."""
-    images = scene.elements + [item.element for item in scene.library.savedItems]
+    images = scene.elements + [element for item in scene.library.savedItems
+                               for element in (item.group.elements if item.group is not None else [item.element])]
     metas = load_image_metas([item.imageAssetId for item in images if item.type == "image" and item.imageAssetId
                               and (item.imageType == "stretch" or "imageType" not in item.model_fields_set)])
 
@@ -1851,8 +1909,9 @@ def resolve_scene_image_types(scene: SceneDocumentModel) -> tuple[SceneDocumentM
 
     return scene.model_copy(update={
         "elements": [resolve(element) for element in scene.elements],
-        "library": scene.library.model_copy(update={"savedItems": [item.model_copy(update={"element": resolve(item.element)})
-                                                                  for item in scene.library.savedItems]}),
+        "library": scene.library.model_copy(update={"savedItems": [item.model_copy(update=
+            {"group": item.group.model_copy(update={"elements": [resolve(e) for e in item.group.elements]})}
+            if item.group is not None else {"element": resolve(item.element)}) for item in scene.library.savedItems]}),
     }), metas
 
 
@@ -1929,6 +1988,7 @@ def paste_projected_layer(image: Image.Image, element: SceneElementModel, layer:
 
 
 def scene_to_png_bytes(scene: SceneDocumentModel, image_metas: dict[int, dict] | None = None) -> bytes:
+    scene = flat_scene(scene)
     require_supported_draw_format(scene, "PNG")
     # 画布背景仅是编辑器查看偏好：PNG 导出恒为透明底
     canvas_fill = (0, 0, 0, 0)
@@ -2011,6 +2071,7 @@ def canvas_mask_gia_json(canvas: CanvasModel) -> dict:
 
 
 def scene_to_gia_document(scene: SceneDocumentModel, group_name: str | None = None) -> dict:
+    scene = flat_scene(scene)
     require_supported_draw_format(scene, "GIA")
     elements = []
     canvas_center_x = scene.canvas.width / 2

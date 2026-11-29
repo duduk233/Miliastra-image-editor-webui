@@ -181,6 +181,7 @@ class ImageTypeRoundTripTests(unittest.TestCase):
             SceneElementModel(id="text", type="textbox", x=50, y=50, width=100, height=30, zIndex=1),
             scene("basic").elements[0].model_copy(update={"id": "basic", "zIndex": 2}),
         ]
+        source.layers = None  # Build a new legacy flat fixture after replacing its elements.
         source = normalize_scene(source)
         content = export_lua(ExportRequest(scene=source)).body.decode()
         self.assertEqual(lua_scene.read_drawing(content)["imageTypes"], ["stretch", "stretch", "basic"])
@@ -229,6 +230,7 @@ class ImageTypeRoundTripTests(unittest.TestCase):
 class StretchMetadataTests(unittest.TestCase):
     def test_defaults_follow_borders_for_elements_and_saved_items(self):
         raw = scene().model_dump()
+        raw.pop("layers")  # This test exercises a legacy element-only input.
         raw["elements"] = []
         for asset_id in (100001, 106030, 105222):
             item = {**raw["library"]["savedItems"][0]["element"], "id": str(asset_id), "imageAssetId": asset_id}

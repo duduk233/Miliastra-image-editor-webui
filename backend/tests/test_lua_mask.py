@@ -56,7 +56,7 @@ class LuaMaskTests(unittest.TestCase):
         self.assertIn("Enum.ImageMaskSoftEdgeMode[entry.softEdgeMode]", script)
         for kind, extra in (("rectangle", {}), ("image", {"imageAssetId": 100001}), ("prefab", {"prefabId": 1})):
             item = source.elements[0].model_copy(update={"type": kind, **extra})
-            only_image = normalize_scene(source.model_copy(update={"elements": [item]}))
+            only_image = normalize_scene(source.model_copy(update={"elements": [item], "layers": None}))
             drawing = export_lua(ExportRequest(scene=only_image)).body.decode()
             self.assertEqual(parse_lua_scene(drawing).elements, only_image.elements)
 
@@ -257,7 +257,7 @@ class LuaMaskTests(unittest.TestCase):
         # 蒙版未启用时，羽化配置只是预览数据：不创建父蒙版，也无需图片模板。
         text = source.elements[1]
         text.luaMask.enableSoftEdge = True
-        text_only = source.model_copy(update={"elements": [text]})
+        text_only = source.model_copy(update={"elements": [text], "layers": None})
         script = export_lua(ExportRequest(scene=text_only)).body.decode()
         self.assertIn('if #ELEMENTS > 0 and (type(IMAGE_PREFAB_ID)', script)
         self.assertEqual(parse_lua_scene(script).elements[0].luaMask, text.luaMask)
@@ -279,7 +279,8 @@ class LuaMaskTests(unittest.TestCase):
         mixed.elements[1].luaMask.imageType = 'stretch'
         mixed.elements.append(mixed.elements[0].model_copy(update={"id": "prefab", "type": "prefab", "prefabId": 1, "zIndex": 3}))
         mixed.elements.append(mixed.elements[0].model_copy(update={"id": "sprite", "type": "image", "imageAssetId": 106030, "imageType": "stretch", "zIndex": 4}))
-        for source in (scene(), scene().model_copy(update={"elements": [scene().elements[1]]}), normalize_scene(mixed)):
+        mixed.layers = None
+        for source in (scene(), scene().model_copy(update={"elements": [scene().elements[1]], "layers": None}), normalize_scene(mixed)):
             with tempfile.TemporaryDirectory(prefix="lua-mask-") as directory:
                 script_path, scene_path = Path(directory) / "scene.lua", Path(directory) / "scene.json"
                 script_path.write_bytes(export_lua(ExportRequest(scene=source)).body)

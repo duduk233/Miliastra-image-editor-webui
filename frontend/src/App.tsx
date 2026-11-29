@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { registerEditorTools, type EditorBridge, type ElementPatch, type ElementUpdate } from "./webmcp";
+import { registerEditorTools, WEBMCP_GUIDE_URL, type EditorBridge, type ElementPatch, type ElementUpdate } from "./webmcp";
 import { useI18n } from "./i18n";
 import { PrefabLibraryPanel } from "./PrefabLibraryPanel";
 import { PrefabSprite } from "./PrefabSprite";
@@ -12,7 +12,10 @@ import { rotationCss, unprojectVector } from "./rotation";
 import { LuaMaskInspector } from "./LuaMaskInspector";
 import { LuaMaskPreview } from "./LuaMaskPreview";
 import { luaMaskActive, luaMaskOf, scaleLuaMask, type LuaMask } from "./luaMask";
-import { clickSelection, cloneSelection, editableTarget, intersectsSelection, reorderSelection, selectionBounds, selectionRect, translateSelection, type SelectionRect } from "./editorSelection";
+import { clickSelection, editableTarget, intersectsSelection, selectionBounds, selectionRect, translateSelection, type SelectionRect } from "./editorSelection";
+import { canvasSelectionTarget, childrenOf, cloneLayers, copyLayers, elementLayer, groupLayers, insertionTarget, insertLayers, layerIndex, layersOf, moveLayers, normalizeSceneLayers, patchLayer, removeLayers, reorderLayers, rootSelection, selectedLeafIds, sortLayersByElements, ungroupLayers, visibleElements, type LayerNode, type SceneFragment } from "./sceneLayers";
+import { LayerTree } from "./LayerTree";
+import { LayerIcon } from "./LayerIcon";
 import { ShortcutHelp } from "./ShortcutHelp";
 import {
   assetMaskUrl,
@@ -191,7 +194,9 @@ type SavedLibraryItem = {
   id: string;
   name: string;
   category: string;
-  element: SceneElement;
+  element?: SceneElement;
+  layer?: LayerNode;
+  group?: SceneFragment;
 };
 
 type LibraryBaseShapePreset = {
@@ -229,6 +234,7 @@ export type SceneDocument = {
     mask?: CanvasMask;
   };
   elements: SceneElement[];
+  layers?: LayerNode[];
   meta: {
     sourceType: "json" | "css" | "svg" | "lua" | "editor";
     sourceName: string;
@@ -458,6 +464,11 @@ function App() {
   );
   const [scene, setScene] = useState<SceneDocument>(EMPTY_SCENE);
   const [selectionIds, setSelectionIds] = useState<string[]>([]);
+  const [editingGroup, setEditingGroup] = useState<string | null>(null);
+  const editingGroupRef = useRef<string | null>(null);
+  function enterGroup(id: string | null) {
+    editingGroupRef.current = id; setEditingGroup(id); selectIds([]); setQuickEdit(null);
+  }
   const selectionRef = useRef<string[]>([]);
   const selectionAnchorRef = useRef<string | null>(null);
   const selectedId = selectionIds[selectionIds.length - 1] ?? null;
@@ -474,7 +485,7 @@ function App() {
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   const [spacePanning, setSpacePanning] = useState(false);
   const spaceRef = useRef(false);
-  const clipboardRef = useRef<SceneElement[]>([]);
+  const clipboardRef = useRef<SceneFragment>({ elements: [], layers: [] });
   const pasteOffsetRef = useRef(0);
   const gestureStartRef = useRef<{ scene: SceneDocument; selection: string[] } | null>(null);
   const nudgeRef = useRef<SceneDocument | null>(null);
@@ -556,11 +567,18 @@ function App() {
     () => [...scene.elements].sort((a, b) => a.zIndex - b.zIndex),
     [scene.elements]
   );
-  const hasPrefabs = scene.elements.some((element) => element.type === "prefab");
-  const hasLuaMasks = scene.elements.some(element => luaMaskActive(element.luaMask));
+  const sceneLayers = useMemo(() => layersOf(scene), [scene]);
+  const layersIndex = useMemo(() => layerIndex(sceneLayers), [sceneLayers]);
+  const canvasTargets = useMemo(() => new Map(scene.elements.map(e => [e.id,
+    canvasSelectionTarget(scene,e.id,editingGroup,{layers:sceneLayers,index:layersIndex})])), [scene,editingGroup,sceneLayers,layersIndex]);
+  const drawnElements = useMemo(() => visibleElements(scene), [scene]);
+  const selectedGroup = selectedId && layersIndex.get(selectedId)?.node.kind === "group" ? layersIndex.get(selectedId)!.node : null;
+  const selectedLeafSet = useMemo(() => new Set(selectedLeafIds(scene, selectionIds.filter(id => layersIndex.has(id)))), [scene, selectionIds, layersIndex]);
+  const hasPrefabs = drawnElements.some((element) => element.type === "prefab");
+  const hasLuaMasks = drawnElements.some(element => luaMaskActive(element.luaMask));
   const luaOnly = hasPrefabs || hasLuaMasks;
   // Masks, feathering and fill all export to container-node GIA; prefabs stay Lua-only.
-  const containerExportAllowed = !hasPrefabs;
+  const containerExportAllowed = !scene.elements.some(e => e.type === "prefab" || e.type === "textbox" || e.type === "other") && !(scene.canvas.mask?.enabled && scene.canvas.mask?.shapeType === 2);
   const luaOnlyHint = hasLuaMasks ? t("luaMask.exportHint") : t("prefab.luaOnly");
 
   const selectedElement = useMemo(
@@ -568,9 +586,16 @@ function App() {
     [orderedElements, selectedId]
   );
   const selectedIds = useMemo(() => new Set(selectionIds), [selectionIds]);
-  const selectedElements = useMemo(() => orderedElements.filter(element => selectedIds.has(element.id)), [orderedElements, selectedIds]);
+  const selectedElements = useMemo(() => orderedElements.filter(element => selectedLeafSet.has(element.id)), [orderedElements, selectedLeafSet]);
   const selectedBounds = useMemo(() => selectionBounds(selectedElements), [selectedElements]);
-  const multiSelected = selectedElements.length > 1;
+  const multiSelected = selectionIds.length > 1 || !!selectedGroup;
+  const groupPath: LayerNode[] = [];
+  for (let id = editingGroup; id && layersIndex.has(id); id = layersIndex.get(id)!.parentId) groupPath.unshift(layersIndex.get(id)!.node);
+  useEffect(() => {
+    if (editingGroupRef.current && !layersIndex.has(editingGroupRef.current)) enterGroup(null);
+    const remaining = selectionRef.current.filter(id => layersIndex.has(id));
+    if (remaining.length !== selectionRef.current.length) selectIds(remaining);
+  }, [layersIndex]);
 
   const canvasMask = useMemo(() => canvasMaskOf(scene.canvas), [scene.canvas]);
   const canvasMaskWidth = canvasMask.width ?? scene.canvas.width;
@@ -832,7 +857,7 @@ function App() {
 
   function replaceScene(nextSceneOrUpdater: SceneDocument | ((current: SceneDocument) => SceneDocument)) {
     const current = sceneRef.current;
-    const next = normalizeCachedImageTypes(typeof nextSceneOrUpdater === "function" ? nextSceneOrUpdater(current) : nextSceneOrUpdater);
+    const next = normalizeSceneLayers(normalizeCachedImageTypes(typeof nextSceneOrUpdater === "function" ? nextSceneOrUpdater(current) : nextSceneOrUpdater));
     if (sameValue(current, next)) return;
     sceneRef.current = next;
     setScene(next);
@@ -859,7 +884,7 @@ function App() {
   function commitScene(nextSceneOrUpdater: SceneDocument | ((current: SceneDocument) => SceneDocument)) {
     const current = sceneRef.current;
     const rawNext = typeof nextSceneOrUpdater === "function" ? nextSceneOrUpdater(current) : nextSceneOrUpdater;
-    const next = normalizeCachedImageTypes(rawNext.library === current.library ? rawNext : ensureSceneLibrary(rawNext));
+    const next = normalizeSceneLayers(normalizeCachedImageTypes(rawNext.library === current.library ? rawNext : ensureSceneLibrary(rawNext)));
     if (sameValue(current, next)) return;
     const previous = new Map(current.elements.map((element) => [element.id, element]));
     const addedPrefabs = next.elements.filter((element) => element.type === "prefab" && element.prefabId &&
@@ -871,7 +896,7 @@ function App() {
     void recordAddedPrefabs(addedPrefabs.map((element) => element.prefabId!));
   }
 
-  const sceneImageAssetKey = [...new Set([...scene.elements, ...scene.library.savedItems.map((item) => item.element)]
+  const sceneImageAssetKey = [...new Set([...scene.elements, ...scene.library.savedItems.flatMap(savedItemElements)]
     .filter((element) => element.type === "image" && element.imageAssetId)
     .map((element) => element.imageAssetId!))].sort((a, b) => a - b).join(",");
   useEffect(() => {
@@ -960,19 +985,14 @@ function App() {
     setMarquee(null); setGuideLines([]);
   }
 
-  function getSelectedItems() {
-    const ids = new Set(selectionRef.current);
-    return sceneRef.current.elements.filter(element=>ids.has(element.id));
-  }
-
   function copySelected(cut = false) {
-    const items=getSelectedItems();
-    if (!items.length) return "";
-    clipboardRef.current=structuredClone(items);
+    const fragment=copyLayers(sceneRef.current,selectionRef.current);
+    if (!fragment.layers.length) return "";
+    clipboardRef.current=fragment;
     pasteOffsetRef.current=0;
-    const text=JSON.stringify({format:"miliastra-editor-selection",elements:items});
+    const text=JSON.stringify({format:"miliastra-editor-selection",...fragment});
     if(cut) removeSelected();
-    setStatus(t(cut?"selection.cutStatus":"selection.copyStatus",{n:items.length}));
+    setStatus(t(cut?"selection.cutStatus":"selection.copyStatus",{n:fragment.elements.length}));
     return text;
   }
 
@@ -983,29 +1003,49 @@ function App() {
 
   function pasteSelected(inPlace = false) {
     finishNudge();
-    if(!clipboardRef.current.length)return;
+    if(!clipboardRef.current.layers.length)return;
     const current=sceneRef.current;
     const offset=inPlace?0:++pasteOffsetRef.current*10;
-    const clones=cloneSelection(clipboardRef.current,()=>crypto.randomUUID(),current.elements.length,offset);
-    commitScene({...current,elements:normalizeZIndex([...current.elements,...clones])});
-    selectIds(clones.map(e=>e.id));setQuickEdit(null);
+    const clones=cloneLayers(clipboardRef.current,()=>crypto.randomUUID(),offset);
+    const target=insertionTarget(current,selectionRef.current,editingGroupRef.current);
+    commitScene(insertLayers(current,clones,target.parentId,target.beforeId));
+    selectIds(clones.layers.map(e=>e.id));setQuickEdit(null);
   }
 
   function duplicateSelected() {
     finishNudge();
-    const current=sceneRef.current,items=getSelectedItems();
-    if(!items.length)return;
-    const clones=cloneSelection(items,()=>crypto.randomUUID(),current.elements.length);
-    commitScene({...current,elements:normalizeZIndex([...current.elements,...clones])});
-    selectIds(clones.map(e=>e.id));setQuickEdit(null);
+    const current=sceneRef.current;
+    if(!selectionRef.current.length)return;
+    const clones=cloneLayers(copyLayers(current,selectionRef.current),()=>crypto.randomUUID(),10);
+    const target=insertionTarget(current,selectionRef.current,editingGroupRef.current);
+    commitScene(insertLayers(current,clones,target.parentId,target.beforeId));
+    selectIds(clones.layers.map(e=>e.id));setQuickEdit(null);
   }
 
-  function selectClicked(id: string, event: {shiftKey:boolean;ctrlKey:boolean;metaKey:boolean}, range = false) {
+  function selectClicked(id: string, event: {shiftKey:boolean;ctrlKey:boolean;metaKey:boolean}, range = false, visibleOrder?: string[]) {
     finishNudge();
     const toggle=event.ctrlKey||event.metaKey||(!range&&event.shiftKey);
-    const order=[...sceneRef.current.elements].sort((a,b)=>b.zIndex-a.zIndex).map(e=>e.id);
+    const order=visibleOrder ?? [...layerIndex(layersOf(sceneRef.current)).keys()].reverse();
     const ids=clickSelection(selectionRef.current,id,toggle,range&&event.shiftKey,order,selectionAnchorRef.current);
     selectIds(ids,range&&event.shiftKey?undefined:id);setQuickEdit(null);
+  }
+
+  function layerAction(action: () => SceneDocument, selection?: string[]) {
+    finishNudge();
+    try { commitScene(action()); if(selection)selectIds(selection); setQuickEdit(null); }
+    catch(error) { setStatus(error instanceof Error ? error.message : String(error)); }
+  }
+
+  function groupSelected() {
+    const id=crypto.randomUUID();
+    layerAction(()=>groupLayers(sceneRef.current,selectionRef.current,id,t("groups.defaultName")),[id]);
+  }
+
+  function ungroupSelected() {
+    const current=sceneRef.current,index=layerIndex(layersOf(current));
+    const ids=rootSelection(layersOf(current),selectionRef.current);
+    const children=ids.flatMap(id=>{const node=index.get(id)!.node;return node.kind==="group"?node.children.map(n=>n.id):[];});
+    layerAction(()=>ungroupLayers(current,ids),children);
   }
 
   clipboardEventRef.current = event => {
@@ -1019,10 +1059,10 @@ function App() {
       event.preventDefault();
     } else if(event.type==="paste") {
       const text=event.clipboardData?.getData("text/plain");
-      if(!clipboardRef.current.length)return;
+      if(!clipboardRef.current.layers.length)return;
       // Only reuse the in-page clipboard when the system still contains this selection.
       if(text) {
-        try { const data=JSON.parse(text);if(data.format!=="miliastra-editor-selection"||JSON.stringify(data.elements)!==JSON.stringify(clipboardRef.current))return; }
+        try { const data=JSON.parse(text);if(data.format!=="miliastra-editor-selection"||JSON.stringify(data.elements)!==JSON.stringify(clipboardRef.current.elements)||JSON.stringify(data.layers)!==JSON.stringify(clipboardRef.current.layers))return; }
         catch {return;}
       }
       event.preventDefault();pasteSelected();
@@ -1037,6 +1077,7 @@ function App() {
       event.preventDefault();
       if(interactionRef.current)cancelGesture();
       else if(nudgeRef.current) {const start=nudgeRef.current;nudgeRef.current=null;replaceScene(start);}
+      else if(editingGroupRef.current) {const parent=layerIndex(layersOf(sceneRef.current)).get(editingGroupRef.current)?.parentId??null;enterGroup(parent);}
       else {selectIds([]);setQuickEdit(null);}
       return;
     }
@@ -1049,14 +1090,16 @@ function App() {
       const step=event.shiftKey?10:1;
       const dx=key==="arrowleft"?-step:key==="arrowright"?step:0;
       const dy=key==="arrowup"?-step:key==="arrowdown"?step:0;
-      replaceScene(current=>({...current,elements:translateSelection(current.elements,selectionRef.current,dx,dy,current.canvas)}));
+      replaceScene(current=>({...current,elements:translateSelection(current.elements,selectedLeafIds(current,selectionRef.current),dx,dy,current.canvas)}));
       return;
     }
     finishNudge();
     if(key==="delete"||key==="backspace") {if(selectionRef.current.length){event.preventDefault();removeSelected();}return;}
     if(key==="?"&&!mod) {event.preventDefault();setShortcutHelpOpen(true);return;}
     if(!mod||event.altKey)return;
-    if(key==="a") {event.preventDefault();selectIds(sceneRef.current.elements.map(e=>e.id));setQuickEdit(null);}
+    if(key==="a") {event.preventDefault();const current=sceneRef.current;selectIds([...new Set(current.elements.map(e=>canvasSelectionTarget(current,e.id,editingGroupRef.current)).filter((id):id is string=>id!==null))]);setQuickEdit(null);}
+    else if(key==="g") {event.preventDefault();event.shiftKey?ungroupSelected():groupSelected();}
+    else if(key==="l"&&event.shiftKey) {event.preventDefault();const ids=[...selectionRef.current];layerAction(()=>ids.reduce((current,id)=>patchLayer(current,id,{locked:!layerIndex(layersOf(sceneRef.current)).get(id)?.node.locked}),sceneRef.current));}
     else if(key==="d") {event.preventDefault();if(!event.repeat)duplicateSelected();}
     else if(key==="z") {event.preventDefault();event.shiftKey?redoScene():undoScene();}
     else if(key==="y") {event.preventDefault();redoScene();}
@@ -1067,7 +1110,7 @@ function App() {
     else if(key==="1") {event.preventDefault();handleZoomChange(1);}
     else if(key==="+"||key==="=") {event.preventDefault();handleZoomChange(zoomRef.current+.1);}
     else if(key==="-") {event.preventDefault();handleZoomChange(zoomRef.current-.1);}
-    else if(key==="v"&&event.shiftKey&&clipboardRef.current.length) {event.preventDefault();pasteSelected(true);}
+    else if(key==="v"&&event.shiftKey&&clipboardRef.current.layers.length) {event.preventDefault();pasteSelected(true);}
   };
 
   useEffect(() => {
@@ -1109,7 +1152,9 @@ function App() {
         if (!pointer || Math.hypot(event.clientX-action.startX,event.clientY-action.startY) < 3) return;
         const rect = selectionRect(action.origin,pointer);
         setMarquee(rect);
-        const matches = sceneRef.current.elements.filter(element=>intersectsSelection(element,rect)).map(element=>element.id);
+        const current=sceneRef.current;
+        const matches = [...new Set(current.elements.filter(element=>intersectsSelection(element,rect))
+          .map(element=>canvasSelectionTarget(current,element.id,editingGroupRef.current)).filter((id):id is string=>id!==null))];
         selectIds(action.additive ? [...action.initial,...matches] : matches);
         return;
       }
@@ -1135,7 +1180,7 @@ function App() {
           }
 
           if (cfg.snapToElements) {
-              const others = sceneRef.current.elements.filter((el) => !action.ids.includes(el.id));
+              const others = visibleElements(sceneRef.current).filter((el) => !action.ids.includes(el.id));
               const threshold = 6 / zoomRef.current;
               const snap = computeSnapGuides(
                 { x: finalX, y: finalY, width: action.bounds.width, height: action.bounds.height },
@@ -1240,6 +1285,7 @@ function App() {
     if (!sourceContent.trim()) {
       const emptyScene = EMPTY_SCENE();
       commitScene(emptyScene);
+      enterGroup(null);
       setSelectedId(null);
       setWarnings([]);
       setStatus(t("statusbar.emptyLoaded"));
@@ -1270,6 +1316,7 @@ function App() {
     };
 
     commitScene(ensureSceneLibrary(data.scene));
+    enterGroup(null);
     setSelectedId(data.scene.elements[0]?.id ?? null);
     setWarnings(data.warnings);
     setQuickEdit(null);
@@ -1321,14 +1368,11 @@ function App() {
       ...scene,
       library: {
         ...scene.library,
-        savedItems: orderedElements
-          .filter((element) => element.type !== "other")
-          .map((element, index) => ({
-            id: `${element.id}-saved-${index}`,
-            name: getElementDisplayName(element, scene, shapeLabels),
-            category: "basic-shape",
-            element: { ...element }
-          }))
+        savedItems: layersOf(scene).map((node): SavedLibraryItem => {
+          const element=scene.elements.find(e=>e.id===node.id);
+          return { id:crypto.randomUUID(), name:node.kind==="group"?node.name:getElementDisplayName(element!,scene,shapeLabels),
+            category:"basic-shape", ...(node.kind==="group"?{group:copyLayers(scene,[node.id])}:{element:structuredClone(element!),layer:structuredClone(node)}) };
+        })
       }
     };
     commitScene(nextScene);
@@ -1344,10 +1388,10 @@ function App() {
 
   webmcpBridgeRef.current = {
     getScene: () => sceneRef.current,
-    addElements: (inputs, replace, select) => {
+    addElements: (inputs, replace, select, insertion) => {
       const current = sceneRef.current;
       const existing = replace ? [] : [...current.elements].sort((a, b) => a.zIndex - b.zIndex);
-      const ids = new Set(existing.map((element) => element.id));
+      const ids = new Set(replace ? [] : layerIndex(layersOf(current)).keys());
       const startZ = existing.reduce((max, element) => Math.max(max, element.zIndex + 1), 0);
       const added: SceneElement[] = [];
       for (const [index, input] of inputs.entries()) {
@@ -1358,15 +1402,53 @@ function App() {
         added.push(element);
       }
       if (!replace && !added.length) return { ok: true, count: 0, elements: [] };
-      const elements = normalizeZIndex([...existing, ...added].sort((a, b) => a.zIndex - b.zIndex));
-      commitScene({ ...current, elements });
+      let next: SceneDocument;
+      try {
+        if (replace) next = normalizeSceneLayers({ ...current, elements: added, layers: undefined });
+        else {
+          const target = insertion ?? insertionTarget(current, selectionRef.current, editingGroupRef.current);
+          next = insertLayers(current, { elements: added, layers: added.map(e => elementLayer(e.id)) }, target.parentId, target.beforeId);
+          if (inputs.some(input => input.zIndex !== undefined)) {
+            const keys = new Map(inputs.flatMap((input, i) => input.zIndex === undefined ? [] : [[added[i].id, input.zIndex] as const]));
+            next = sortLayersByElements({ ...next, elements: next.elements.map(e => keys.has(e.id) ? { ...e, zIndex: keys.get(e.id)! } : e) });
+          }
+        }
+      } catch(error) { return {ok:false,error:error instanceof Error ? error.message : String(error)}; }
+      finishNudge();
+      commitScene(next);
       if (replace) {
+        enterGroup(null);
         setSelectedId(null);
         setQuickEdit(null);
       }
       if (select && added.length) setSelectedId(added[added.length - 1].id);
-      const byId = new Map(elements.map((element) => [element.id, element]));
+      const byId = new Map(next.elements.map((element) => [element.id, element]));
       return { ok: true, count: added.length, elements: added.map((element) => byId.get(element.id)!) };
+    },
+    editLayers: command => {
+      finishNudge();
+      const current = sceneRef.current;
+      let next = current;
+      let ids: string[] = [];
+      try {
+        if(command.kind === "group") {
+          const id=command.id ?? crypto.randomUUID();
+          next=groupLayers(current,command.ids,id,command.name ?? t("groups.defaultName")); ids=[id];
+        } else if(command.kind === "ungroup") next=ungroupLayers(current,command.ids);
+        else if(command.kind === "patch") next=patchLayer(current,command.id,command.patch);
+        else if(command.kind === "remove") next=removeLayers(current,command.ids);
+        else if(command.kind === "move") next=moveLayers(current,command.ids,command.parentId,command.beforeId);
+        else if(command.kind === "translate") next={...current,elements:translateSelection(current.elements,selectedLeafIds(current,command.ids),command.dx,command.dy)};
+        else if(command.kind === "duplicate") {
+          const fragment=cloneLayers(copyLayers(current,command.ids),()=>crypto.randomUUID(),command.dx,command.dy);
+          const target=insertionTarget(current,command.ids,editingGroupRef.current);
+          next=insertLayers(current,fragment,target.parentId,target.beforeId); ids=fragment.layers.map(n=>n.id);
+        }
+        commitScene(next);
+        const index=layerIndex(layersOf(next));
+        selectIds(selectionRef.current.filter(id=>index.has(id)));
+        return {ok:true,ids,count:sameValue(current,next)?0:1};
+      } catch(error) { return {ok:false,error:error instanceof Error ? error.message : String(error)}; }
     },
     updateElements: (updates) => applyElementUpdates(updates),
     removeElements: (ids) => {
@@ -1376,16 +1458,16 @@ function App() {
       const missing = ids.find((id) => !existing.has(id));
       if (missing) return { ok: false, error: `Element not found: ${missing}` };
       if (!removed.size) return { ok: true, count: 0 };
-      commitScene({ ...current, elements: normalizeZIndex(current.elements.filter((element) => !removed.has(element.id)).sort((a, b) => a.zIndex - b.zIndex)) });
+      commitScene(removeLayers(current,ids));
       selectIds(selectionRef.current.filter(id => !removed.has(id)));
       setQuickEdit((edit) => edit && removed.has(edit.targetId) ? null : edit);
       return { ok: true, count: removed.size };
     },
     setSelection: (id) => {
-      if (id !== null && !sceneRef.current.elements.some((element) => element.id === id)) {
-        return { ok: false, error: `Element not found: ${id}` };
-      }
-      setSelectedId(id);
+      const ids=Array.isArray(id)?id:id===null?[]:[id], index=layerIndex(layersOf(sceneRef.current));
+      const missing=ids.find(value=>!index.has(value));
+      if(missing)return {ok:false,error:`Layer not found: ${missing}`};
+      selectIds(ids);
       setQuickEdit(null);
       return { ok: true };
     },
@@ -1418,6 +1500,7 @@ function App() {
     clearCanvas: () => {
       const emptyScene = EMPTY_SCENE();
       commitScene(emptyScene);
+      enterGroup(null);
       setSelectedId(null);
       setQuickEdit(null);
       setWarnings([]);
@@ -1440,6 +1523,7 @@ function App() {
       const data = (await response.json()) as { scene: SceneDocument; warnings: string[] };
       const next = ensureSceneLibrary(data.scene);
       commitScene(next);
+      enterGroup(null);
       setSelectedId(null);
       setWarnings(data.warnings);
       setQuickEdit(null);
@@ -1546,6 +1630,7 @@ function App() {
   function loadSampleScene() {
     const sample = buildSampleScene(shapeLabels, t("sample.sceneName"));
     commitScene(sample);
+    enterGroup(null);
     setSelectedId(null);
     setQuickEdit(null);
     setWarnings([]);
@@ -1646,11 +1731,9 @@ function App() {
     next.x = x ?? next.x;
     next.y = y ?? next.y;
 
-    commitScene((current) => ({
-      ...current,
-      meta: { ...current.meta, sourceType: "editor" },
-      elements: normalizeZIndex([...current.elements, next])
-    }));
+    const target=insertionTarget(sceneRef.current,selectionRef.current,editingGroupRef.current);
+    commitScene(current=>insertLayers({...current,meta:{...current.meta,sourceType:"editor"}},
+      {elements:[next],layers:[elementLayer(next.id)]},target.parentId,target.beforeId));
     setSelectedId(next.id);
     setStatus(t("statusbar.shapeAdded", { name: shapeLabels[type] }));
     return next;
@@ -1711,12 +1794,14 @@ function App() {
       return merged;
     });
     if (!count) return { ok: true, count: 0 };
+    let updatedLayers=layersOf(current);
     if (updates.some(({ patch }) => patch.zIndex !== undefined)) {
-      elements = normalizeZIndex(elements.sort((a, b) => a.zIndex - b.zIndex));
+      try { const sorted=sortLayersByElements({...current,elements}); updatedLayers=layersOf(sorted); elements=sorted.elements; }
+      catch(error) {return {ok:false,error:error instanceof Error?error.message:String(error)};}
     }
     // 排序键的变化若没有改变实际层级，也属于原值更新。
     if (sameValue(elements, current.elements) && presets === current.library.baseShapePresets) return { ok: true, count: 0 };
-    commitScene({ ...current, elements, library: presets === current.library.baseShapePresets ? current.library
+    commitScene({ ...current, elements, layers:updatedLayers, library: presets === current.library.baseShapePresets ? current.library
       : { ...current.library, baseShapePresets: presets } });
     return { ok: true, count };
   }
@@ -1741,35 +1826,20 @@ function App() {
   function moveLayer(direction: "up" | "down" | "top" | "bottom") {
     finishNudge();
     if(!selectionRef.current.length)return;
-    commitScene(current=>({...current,elements:reorderSelection(current.elements,selectionRef.current,direction)}));
+    commitScene(current=>reorderLayers(current,selectionRef.current,direction));
   }
 
   function moveLayerToPosition(layerNumber: number) {
     if (!selectedId) {
       return;
     }
-    const list = [...orderedElements];
-    const index = list.findIndex((item) => item.id === selectedId);
-    if (index === -1) {
-      return;
-    }
-
-    const [item] = list.splice(index, 1);
-    const targetIndex = clamp(Math.round(layerNumber) - 1, 0, list.length);
-    list.splice(targetIndex, 0, item);
-
-    commitScene((current) => ({
-      ...current,
-      elements: normalizeZIndex(list)
-    }));
+    const result=applyElementUpdates([{id:selectedId,patch:{zIndex:Math.round(layerNumber)-1+(layerNumber > (selectedElement?.zIndex??0)+1 ? .5 : -.5)}}]);
+    if(!result.ok)setStatus(result.error??"");
   }
 
   function removeElementById(id: string) {
     finishNudge();
-    commitScene((current) => ({
-      ...current,
-      elements: normalizeZIndex(current.elements.filter((element) => element.id !== id))
-    }));
+    commitScene(current=>removeLayers(current,[id]));
     if (quickEdit?.targetId === id) {
       setQuickEdit(null);
     }
@@ -1781,12 +1851,13 @@ function App() {
     finishNudge();
     const ids=new Set(selectionRef.current);
     if(!ids.size)return;
-    commitScene(current=>({...current,elements:normalizeZIndex(current.elements.filter(e=>!ids.has(e.id)))}));
+    commitScene(current=>removeLayers(current,[...ids]));
     selectIds([]);setQuickEdit(null);setStatus(t("selection.deletedStatus",{n:ids.size}));
   }
 
   async function downloadExport(endpoint: string, filename: string) {
     setExportOpen(false);
+    if(endpoint==="/api/export/container-node"&&!containerExportAllowed){setStatus(t("groups.containerUnsupported"));return;}
     if (luaOnly && endpoint !== "/api/export/lua" && endpoint !== "/api/export/json"
         && !(endpoint === "/api/export/container-node" && containerExportAllowed)) { setStatus(luaOnlyHint); return; }
     setStatus(t("statusbar.preparing", { name: filename }));
@@ -1990,28 +2061,45 @@ function App() {
     if(!additive)selectIds([]);
   }
 
-  function startSelectionDrag(event: React.MouseEvent, element: SceneElement) {
+  function startSelectionDrag(event: React.MouseEvent, element: SceneElement, wholeSelection = false) {
     if(event.button!==0||spaceRef.current)return;
+    const target=wholeSelection?selectionRef.current[0]:canvasSelectionTarget(sceneRef.current,element.id,editingGroupRef.current);
+    if(!target)return;
+    if(event.detail===2 && layerIndex(layersOf(sceneRef.current)).get(target)?.node.kind==="group") {
+      event.preventDefault();event.stopPropagation();enterGroup(target);return;
+    }
     event.preventDefault();event.stopPropagation();stageRef.current?.focus({preventScroll:true});finishNudge();setQuickEdit(null);
-    if(event.shiftKey||event.ctrlKey||event.metaKey) {selectClicked(element.id,event);return;}
+    if(event.shiftKey||event.ctrlKey||event.metaKey) {selectClicked(target,event);return;}
     const before=[...selectionRef.current];
-    let ids=before.includes(element.id)?before:[element.id];
+    const index=layerIndex(layersOf(sceneRef.current));
+    const canDragBefore=rootSelection(layersOf(sceneRef.current),before).every(id=>!index.get(id)!.locked&&index.get(id)!.visible);
+    let ids=canDragBefore&&selectedLeafIds(sceneRef.current,before).includes(element.id)?before:[target];
+    if(rootSelection(layersOf(sceneRef.current),ids).some(id=>index.get(id)!.locked || !index.get(id)!.visible))return;
     gestureStartRef.current={scene:sceneRef.current,selection:before};
     if(event.altKey) {
-      const current=sceneRef.current,chosen=new Set(ids);
-      const clones=cloneSelection(current.elements.filter(e=>chosen.has(e.id)),()=>crypto.randomUUID(),current.elements.length,0);
-      replaceScene({...current,elements:normalizeZIndex([...current.elements,...clones])});
-      ids=clones.map(e=>e.id);
+      const current=sceneRef.current;
+      const clones=cloneLayers(copyLayers(current,ids),()=>crypto.randomUUID());
+      const insertion=insertionTarget(current,ids,editingGroupRef.current);
+      replaceScene(insertLayers(current,clones,insertion.parentId,insertion.beforeId));
+      ids=clones.layers.map(e=>e.id);
     }
-    selectIds(ids,element.id);
-    const source=sceneRef.current.elements,chosen=new Set(ids);
+    selectIds(ids,target);
+    const leaves=selectedLeafIds(sceneRef.current,ids);
+    const source=sceneRef.current.elements,chosen=new Set(leaves);
     const bounds=selectionBounds(source.filter(e=>chosen.has(e.id)));
     const pointer=getScenePointer(event.clientX,event.clientY);
-    if(bounds&&pointer)interactionRef.current={kind:"shape",ids,source,bounds,startX:pointer.x,startY:pointer.y};
+    if(bounds&&pointer)interactionRef.current={kind:"shape",ids:leaves,source,bounds,startX:pointer.x,startY:pointer.y};
   }
 
   async function handleCanvasDrop(event: React.DragEvent<HTMLDivElement>) {
     event.preventDefault();
+    const savedId=event.dataTransfer.getData("application/miliastra-saved");
+    if(savedId&&canvasRef.current) {
+      const item=sceneRef.current.library.savedItems.find(value=>value.id===savedId);
+      const point=getScenePointer(event.clientX,event.clientY);
+      if(item&&point)void addSavedLibraryItem(item,point.x,point.y);
+      return;
+    }
     const payload = event.dataTransfer.getData("application/miliastra-shape");
     if (!payload || !canvasRef.current) {
       return;
@@ -2062,25 +2150,24 @@ function App() {
     startShapeDrag(event, "image", override);
   }
 
-  function savedElementOverrides(element: SceneElement): Partial<SceneElement> {
-    const { id, type, x, y, zIndex, ...properties } = element;
-    return structuredClone(properties);
-  }
-
-  async function addSavedItem(element: SceneElement) {
-    if (element.type === "prefab") {
-      try {
-        if (!element.prefabId || !(await getPrefabInfo(element.prefabId)).imageUrl) return;
-      } catch (failure) {
-        setStatus(t(`prefab.error.${failure instanceof PrefabLookupError ? failure.kind : "unavailable"}`));
-        return;
+  async function addSavedLibraryItem(item: SavedLibraryItem,x?:number,y?:number) {
+    const fragment=item.group ?? {elements:item.element?[item.element]:[],layers:item.element?[item.layer??elementLayer(item.element.id)]:[]};
+    try {
+      for(const element of fragment.elements.filter(e=>e.type==="prefab")) {
+        if(!element.prefabId || !(await getPrefabInfo(element.prefabId)).imageUrl)throw new PrefabLookupError("unavailable");
       }
-    }
-    addShapeToCanvas(element.type, undefined, undefined, savedElementOverrides(element));
+    } catch(failure) {setStatus(t(`prefab.error.${failure instanceof PrefabLookupError ? failure.kind : "unavailable"}`));return;}
+    const bounds=selectionBounds(fragment.elements);
+    const current=sceneRef.current;
+    const dx=(x??current.canvas.width/2)-(bounds?bounds.x+bounds.width/2:0);
+    const dy=(y??current.canvas.height/2)-(bounds?bounds.y+bounds.height/2:0);
+    const cloned=cloneLayers(fragment,()=>crypto.randomUUID(),dx,dy);
+    const target=insertionTarget(current,selectionRef.current,editingGroupRef.current);
+    commitScene(insertLayers(current,cloned,target.parentId,target.beforeId));
+    selectIds(cloned.layers.map(node=>node.id));
   }
 
   const savedLibrary = scene.library.savedItems ?? [];
-  const listElements = [...orderedElements].reverse();
   const exportFileName = giaGroupName.trim() || formatGiaGroupName(new Date());
   const isMac = typeof navigator !== "undefined" && /mac|iphone|ipad/i.test(navigator.platform);
   const saveShortcut = isMac ? "⌘S" : "Ctrl+S";
@@ -2137,14 +2224,15 @@ function App() {
             {exportOpen ? (
               <div className="menu" onClick={(event) => event.stopPropagation()}>
                 {EXPORT_FORMATS.map((item) => {
-                  const blocked = luaOnly && !LUA_SAFE_ENDPOINTS.has(item.endpoint)
-                    && !(item.endpoint === "/api/export/container-node" && containerExportAllowed);
+                  const containerBlocked=item.endpoint==="/api/export/container-node"&&!containerExportAllowed;
+                  const blocked = containerBlocked || (luaOnly && !LUA_SAFE_ENDPOINTS.has(item.endpoint)
+                    && !(item.endpoint === "/api/export/container-node" && containerExportAllowed));
                   return (
                     <button
                       key={item.endpoint}
                       className="menu-item"
                       disabled={blocked}
-                      title={blocked ? luaOnlyHint : undefined}
+                      title={containerBlocked ? t("groups.containerUnsupported") : blocked ? luaOnlyHint : undefined}
                       onClick={() => downloadExport(item.endpoint, `${exportFileName}${item.suffix ?? ""}.${item.ext}`)}
                     >
                       <Icon name="download" size={14} />
@@ -2208,8 +2296,27 @@ function App() {
           </div>
 
           {leftTab === "layers" ? (
-            <div className="panel-scroll">
-              {listElements.length === 0 ? (
+            <>
+              <div className="layers-panel-head">
+                <div className="group-toolbar" role="group" aria-label={t("groups.actions")}>
+                  <button className="layer-tool-button layer-tool-primary" disabled={!selectionIds.length} onClick={groupSelected}
+                    title={`${t("groups.group")} (Ctrl/⌘+G) · ${t("groups.hint")}`}>
+                    <LayerIcon name="group" size={14} /><span>{t("groups.group")}</span>
+                  </button>
+                  <button className="layer-tool-button" disabled={!selectionIds.some(id=>layersIndex.get(id)?.node.kind==="group")} onClick={ungroupSelected}
+                    title={`${t("groups.ungroup")} (Ctrl/⌘+Shift+G)`}>
+                    <LayerIcon name="ungroup" size={14} /><span>{t("groups.ungroup")}</span>
+                  </button>
+                  <button className="layer-tool-button layer-tool-add" title={t("groups.new")} aria-label={t("groups.new")}
+                    onClick={()=>{const id=crypto.randomUUID();const target=insertionTarget(sceneRef.current,selectionRef.current,editingGroupRef.current);
+                      layerAction(()=>insertLayers(sceneRef.current,{elements:[],layers:[{id,kind:"group",name:t("groups.defaultName"),visible:true,locked:false,children:[]}]},target.parentId,target.beforeId),[id]);}}>
+                    <LayerIcon name="folderPlus" />
+                  </button>
+                </div>
+                <p className="layer-panel-hint" title={t("groups.hint")}>{t("groups.browseHint")}</p>
+              </div>
+              <div className="panel-scroll layers-panel-scroll">
+              {sceneLayers.length === 0 ? (
                 <div className="empty-box">
                   <div className="empty-box-icon">
                     <Icon name="layers" size={18} />
@@ -2222,28 +2329,12 @@ function App() {
                   </div>
                 </div>
               ) : (
-                <div className="layer-list">
-                  {listElements.map((element) => (
-                    <button
-                      key={element.id}
-                      className={`layer-row-item ${selectedIds.has(element.id) ? "selected" : ""}`}
-                      aria-pressed={selectedIds.has(element.id)} data-element-id={element.id}
-                      onClick={event => selectClicked(element.id,event,true)}
-                    >
-                      <ShapeGlyph type={element.type} color={element.color} assetId={element.imageAssetId} tint={element.imageTint} prefabId={element.prefabId}
-                        imageType={element.imageType} width={element.width} height={element.height} />
-                      <div className="layer-info">
-                        <strong>{getElementBaseName(element, shapeLabels)}</strong>
-                        <span>
-                          {Math.round(element.width)} × {Math.round(element.height)} · {Math.round(element.rotation)}°
-                        </span>
-                      </div>
-                      <span className="layer-badge">{element.zIndex + 1}</span>
-                    </button>
-                  ))}
-                </div>
+                <LayerTree scene={scene} selected={selectedIds} onSelect={(id,event,order)=>selectClicked(id,event,true,order)}
+                  onEnter={enterGroup} onPatch={(id,patch)=>layerAction(()=>patchLayer(sceneRef.current,id,patch))}
+                  onMove={(ids,parent,before)=>layerAction(()=>moveLayers(sceneRef.current,ids,parent,before),ids)} />
               )}
-            </div>
+              </div>
+            </>
           ) : leftTab === "library" ? (
             <div className="panel-scroll stack">
               <div className="field">
@@ -2447,19 +2538,15 @@ function App() {
                       key={item.id}
                       className="saved-item"
                       draggable
-                      onDragStart={(event) =>
-                        startShapeDrag(event, item.element.type, savedElementOverrides(item.element))
-                      }
-                      onDoubleClick={() =>
-                        void addSavedItem(item.element)
-                      }
+                      onDragStart={event=>event.dataTransfer.setData("application/miliastra-saved",item.id)}
+                      onDoubleClick={()=>void addSavedLibraryItem(item)}
                     >
-                      <ShapeGlyph type={item.element.type} color={item.element.color} assetId={item.element.imageAssetId} tint={item.element.imageTint} prefabId={item.element.prefabId}
-                        imageType={item.element.imageType} width={item.element.width} height={item.element.height} />
+                      {item.element ? <ShapeGlyph type={item.element.type} color={item.element.color} assetId={item.element.imageAssetId} tint={item.element.imageTint} prefabId={item.element.prefabId}
+                        imageType={item.element.imageType} width={item.element.width} height={item.element.height} /> : <Icon name="layers" size={24} />}
                       <div className="layer-info">
                         <strong>{item.name}</strong>
                         <span>
-                          {Math.round(item.element.width)} × {Math.round(item.element.height)}
+                          {item.element ? `${Math.round(item.element.width)} × ${Math.round(item.element.height)}` : t("groups.count",{n:item.group?.elements.length??0})}
                         </span>
                       </div>
                     </button>
@@ -2573,6 +2660,10 @@ function App() {
             </label>
           </div>
 
+          <div className="group-breadcrumb" aria-label={t("groups.enter")}>
+            <button onClick={()=>enterGroup(null)}>{t("groups.root")}</button>
+            {groupPath.map(node=><span key={node.id}> / <button onClick={()=>enterGroup(node.id)}>{node.kind==="group"?node.name:node.id}</button></span>)}
+          </div>
           <div
             ref={stageRef}
             tabIndex={0}
@@ -2602,21 +2693,30 @@ function App() {
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={handleCanvasDrop}
               >
-                {orderedElements.map((element) => (
+                {drawnElements.map((element) => (
                   <div
                     key={element.id}
                     data-element-id={element.id}
                     className={`shape shape-${element.type}`}
                     style={{ left: element.x, top: element.y, width: element.width, height: element.height,
-                      transform: "translate(-50%, -50%)", zIndex: element.zIndex }}
+                      transform: "translate(-50%, -50%)", zIndex: element.zIndex,
+                      pointerEvents: canvasTargets.get(element.id)===null ? "none" : undefined }}
                     onMouseDown={event => startSelectionDrag(event,element)}
+                    onDoubleClick={event=>{event.stopPropagation();const target=canvasSelectionTarget(sceneRef.current,element.id,editingGroupRef.current);
+                      const node=target?layersIndex.get(target)?.node:null;
+                      if(node?.kind==="group")enterGroup(node.id);
+                      else if(layersIndex.get(element.id)?.parentId)enterGroup(layersIndex.get(element.id)!.parentId);
+                    }}
                     onClick={(event) => {
                       event.stopPropagation();
                     }}
                     onContextMenu={(event) => {
                       event.preventDefault();
                       event.stopPropagation();
-                      setSelectedId(element.id);
+                      const target=canvasSelectionTarget(sceneRef.current,element.id,editingGroupRef.current);
+                      if(!target)return;
+                      setSelectedId(target);
+                      if(target!==element.id)return;
                       setQuickEdit({
                         x: event.clientX,
                         y: event.clientY,
@@ -2638,8 +2738,9 @@ function App() {
                     ) : null}
                     {element.type === "prefab" && element.prefabId ? <PrefabSprite prefabId={element.prefabId} color={element.color} /> : null}
                     </LuaMaskPreview>
-                    <div className={`shape-interaction ${selectedIds.has(element.id) ? "is-selected" : ""}`} style={{ transform: rotationCss(element) }}>
-                    {!multiSelected && selectedId === element.id ? (
+                    <div className={`shape-interaction ${selectedLeafSet.has(element.id) ? "is-selected" : ""}`}
+                      style={{ transform: rotationCss(element), pointerEvents: canvasTargets.get(element.id) === null ? "none" : undefined }}>
+                    {!multiSelected && selectedId === element.id && !layersIndex.get(element.id)?.locked && canvasTargets.get(element.id) !== null ? (
                       <>
                         <div className="rotate-stem" />
                         <div className="transform-handle rotate-handle"
@@ -2690,7 +2791,10 @@ function App() {
                     </div>
                   </div>
                 ))}
-                {multiSelected && selectedBounds ? <div className="multi-selection-bounds" aria-hidden="true" style={{left:selectedBounds.x,top:selectedBounds.y,width:selectedBounds.width,height:selectedBounds.height}} /> : null}
+                {multiSelected && selectedBounds ? <div className="multi-selection-bounds" aria-label={t("selection.move")}
+                  onMouseDown={event=>startSelectionDrag(event,selectedElements[0],true)}
+                  style={{left:selectedBounds.x,top:selectedBounds.y,width:selectedBounds.width,height:selectedBounds.height,
+                    pointerEvents:rootSelection(sceneLayers,selectionIds.filter(id=>layersIndex.has(id))).some(id=>layersIndex.get(id)!.locked||!layersIndex.get(id)!.visible)?"none":"auto",cursor:"move"}} /> : null}
                 {marquee ? <div className="selection-marquee" aria-hidden="true" style={{left:marquee.x,top:marquee.y,width:marquee.width,height:marquee.height}} /> : null}
                 {guideLines.map((guide, index) =>
                   guide.orientation === "vertical" ? (
@@ -2845,7 +2949,7 @@ function App() {
                   <button className="btn btn-ghost" onClick={openTour}>{t("canvas.empty.watchTour")}</button>
                 </div>
                 <button className="link-btn" onClick={loadSampleScene}>{t("canvas.empty.sample")}</button>
-                <a className="link-btn" href="https://github.com/1475505/Miliastra-image-editor-webui/blob/main/docs/webmcp.md" target="_blank" rel="noreferrer">{t("canvas.empty.ai")}</a>
+                <a className="link-btn" href={WEBMCP_GUIDE_URL} target="_blank" rel="noreferrer">{t("canvas.empty.ai")}</a>
               </div>
             </div>
           ) : null}
@@ -2881,15 +2985,15 @@ function App() {
               <div className="props-switch">
                 <div className="seg">
                   <button
-                    disabled={!selectedElement}
-                    className={selectedElement && propsView === "element" ? "active" : ""}
-                    onClick={() => selectedElement && setPropsView("element")}
-                    title={selectedElement ? t("props.elementTitle") : t("props.elementEmpty")}
+                    disabled={!selectionIds.length}
+                    className={selectionIds.length && propsView === "element" ? "active" : ""}
+                    onClick={() => selectionIds.length && setPropsView("element")}
+                    title={selectionIds.length ? t("props.elementTitle") : t("props.elementEmpty")}
                   >
                     {t("props.element")}
                   </button>
                   <button
-                    className={!selectedElement || propsView === "canvas" ? "active" : ""}
+                    className={!selectionIds.length || propsView === "canvas" ? "active" : ""}
                     onClick={() => setPropsView("canvas")}
                     title={t("props.canvasTitle")}
                   >
@@ -2906,19 +3010,29 @@ function App() {
                 </div>
               ) : null}
               <div className="panel-scroll stack">
+              {selectedId && propsView==="element" ? <div className="selection-actions">
+                <button className="btn btn-ghost" onClick={()=>layerAction(()=>patchLayer(sceneRef.current,selectedId,{visible:!layersIndex.get(selectedId)!.node.visible}))}>{t(layersIndex.get(selectedId)?.node.visible?"groups.hide":"groups.show")}</button>
+                <button className="btn btn-ghost" onClick={()=>layerAction(()=>patchLayer(sceneRef.current,selectedId,{locked:!layersIndex.get(selectedId)!.node.locked}))}>{t(layersIndex.get(selectedId)?.node.locked?"groups.unlock":"groups.lock")}</button>
+              </div> : null}
               {multiSelected && propsView === "element" ? <>
+                {selectedGroup?.kind==="group" && selectionIds.length===1 ? <>
+                  <label className="field"><span>{t("groups.name")}</span><input aria-label={t("groups.name")} value={selectedGroup.name} onChange={event=>layerAction(()=>patchLayer(sceneRef.current,selectedGroup.id,{name:event.target.value}))} /></label>
+                  <button className="btn btn-ghost" onClick={()=>enterGroup(selectedGroup.id)}>{t("groups.enter")}</button>
+                </> : null}
                 <div className="inspector-head"><div className="layer-info"><strong>{t("selection.count",{n:selectedElements.length})}</strong><span>{t("selection.hint")}</span></div></div>
                 <div className="selection-actions">
                   <button className="btn btn-tonal" onClick={duplicateSelected}>{t("selection.duplicate")}</button>
                   <button className="btn btn-ghost" onClick={copySelectionToClipboard}>{t("selection.copy")}</button>
                   <button className="btn btn-ghost" onClick={()=>pasteSelected()}>{t("selection.paste")}</button>
                   <button className="btn btn-danger-ghost" onClick={removeSelected}>{t("selection.delete")}</button>
+                  <button className="btn btn-ghost" onClick={groupSelected}>{t("groups.group")}</button>
+                  {selectedGroup ? <button className="btn btn-ghost" onClick={ungroupSelected}>{t("groups.ungroup")}</button> : null}
                 </div>
                 {selectedBounds ? <>
                   <div className="section-head"><span>{t("selection.position")}</span></div>
                   <div className="grid-2">
-                    <NumField label="X" value={Math.round(selectedBounds.x+selectedBounds.width/2)} onChange={x=>commitScene(current=>({...current,elements:translateSelection(current.elements,selectionRef.current,x-(selectedBounds.x+selectedBounds.width/2),0,current.canvas)}))} />
-                    <NumField label="Y" value={Math.round(selectedBounds.y+selectedBounds.height/2)} onChange={y=>commitScene(current=>({...current,elements:translateSelection(current.elements,selectionRef.current,0,y-(selectedBounds.y+selectedBounds.height/2),current.canvas)}))} />
+                    <NumField label="X" value={Math.round(selectedBounds.x+selectedBounds.width/2)} onChange={x=>commitScene(current=>({...current,elements:translateSelection(current.elements,selectedLeafIds(current,selectionRef.current),x-(selectedBounds.x+selectedBounds.width/2),0,current.canvas)}))} />
+                    <NumField label="Y" value={Math.round(selectedBounds.y+selectedBounds.height/2)} onChange={y=>commitScene(current=>({...current,elements:translateSelection(current.elements,selectedLeafIds(current,selectionRef.current),0,y-(selectedBounds.y+selectedBounds.height/2),current.canvas)}))} />
                   </div>
                 </> : null}
                 <div className="section-head"><span>{t("selection.layers")}</span></div>
@@ -3521,7 +3635,7 @@ function WelcomeDialog({ onClose, onStart }: {
       <div className="welcome-footer">
         <div className="welcome-links">
           <a href="https://github.com/1475505/Miliastra-image-editor-webui/blob/main/docs/README.md" target="_blank" rel="noreferrer">{t("welcome.docs")}</a>
-          <a href="https://github.com/1475505/Miliastra-image-editor-webui/blob/main/docs/webmcp.md" target="_blank" rel="noreferrer">{t("welcome.aiDocs")}</a>
+          <a href={WEBMCP_GUIDE_URL} target="_blank" rel="noreferrer">{t("welcome.aiDocs")}</a>
         </div>
         <div className="welcome-actions">
           <button className="btn btn-ghost" onClick={() => onStart("import")}>{t("welcome.import")}</button>
@@ -4085,13 +4199,21 @@ function normalizeCachedImageTypes(scene: SceneDocument): SceneDocument {
     element.imageAssetId ? readMetaCache(element.imageAssetId) : null);
   const elements = scene.elements.map(normalize);
   const savedItems = scene.library.savedItems.map((item) => {
-    const element = normalize(item.element);
+    if(item.group) {
+      const elements=item.group.elements.map(normalize);
+      return elements.some((e,i)=>e!==item.group!.elements[i])?{...item,group:{...item.group,elements}}:item;
+    }
+    const element = item.element ? normalize(item.element) : undefined;
     return element === item.element ? item : { ...item, element };
   });
   const elementsChanged = elements.some((element, index) => element !== scene.elements[index]);
   const libraryChanged = savedItems.some((item, index) => item !== scene.library.savedItems[index]);
   return elementsChanged || libraryChanged ? { ...scene, elements: elementsChanged ? elements : scene.elements,
     library: libraryChanged ? { ...scene.library, savedItems } : scene.library } : scene;
+}
+
+function savedItemElements(item: SavedLibraryItem): SceneElement[] {
+  return item.group?.elements ?? (item.element ? [item.element] : []);
 }
 
 function clamp(value: number, min: number, max: number) {

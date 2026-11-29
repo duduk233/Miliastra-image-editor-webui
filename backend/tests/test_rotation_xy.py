@@ -151,6 +151,7 @@ class RotationXYTests(unittest.TestCase):
             extra = {"prefabId": 1} if kind == "prefab" else {"imageAssetId": 106001, "imageType": "basic"} if kind == "image" else {}
             item = scene(kind, rotationX=60, rotationY=180, rotation=-30, **extra).elements[0]
             source.elements.append(item.model_copy(update={"id": str(i), "zIndex": i}))
+        source.layers = None
         with mock.patch("app.main.load_image_metas", return_value={}):
             script = export_lua(ExportRequest(scene=source)).body
         with tempfile.TemporaryDirectory(prefix="rotation-xy-") as directory:

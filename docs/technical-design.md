@@ -8,6 +8,7 @@
 |---|---|
 | 页面、场景状态与历史 | `frontend/src/App.tsx` |
 | 人类多选与键盘操作 | `editorSelection.ts`、`ShortcutHelp.tsx` |
+| 图层树、分组与片段复制 | `sceneLayers.ts`、`LayerTree.tsx`；后端 `scene_layers.py`、`lua_layers.py` |
 | 页面 AI 工具 | `webmcp.ts` |
 | 图片和元件目录 | 前端 `imageLibrary.ts` / `prefabLibrary.ts`；后端同名模块 |
 | 图片类型与切片 | `imageStretch.ts`、`SlicedSprite.tsx`、`ImageAssetControls.tsx`；后端 `image_stretch.py` |
@@ -22,13 +23,21 @@
 
 ## 场景与格式契约
 
-- 场景为 `{canvas,elements,meta,library}`。`x/y` 是图元中心，X 右、Y 下；`rotation` 是逆时针 Z，`rotationX/Y` 缺省 0。`zIndex` 大的在上，提交后连续编号。
+- 场景为 `{canvas,elements,layers,meta,library}`。图元仍使用画布绝对坐标：`x/y` 是中心，X 右、Y 下；`rotation` 是逆时针 Z，`rotationX/Y` 缺省 0。`layers` 根和孩子都按底→顶保存，深度优先遍历派生连续 `zIndex`。
 - 图片用 `imageAssetId`，元件用 `prefabId/prefabVariable`，文字设置在 `textBox`，图元蒙版在 `luaMask`。不要把这些 ID 与 Lua 控件模板索引混用。
 - 查看背景不进场景，导出透明底；实底用矩形图元。`canvas.mask` 是 GIA 素材组遮罩，与 `luaMask` 分开。
 - JSON 保留完整规范化场景。缺少画布的简化 JSON 根据内容拟合画布；不接受嵌套 `center/size` 替代扁平几何。
 - CSS 画布支持 `-miliastra-canvas-size` 和 `-miliastra-canvas-fit: lock|expand|fit`。SVG 是有限子集，圆环导出省略并警告。详细生成约束留在对应 [CSS](../skills/miliastra-image-css-builder/SKILL.md) / [SVG](../skills/miliastra-image-svg-builder/SKILL.md) 技能。
 - 含元件的绘图出口只支持 Lua；JSON 始终可保存。`luaMask.enabled` 是分区唯一生效开关：启用的场景还允许容器节点 GIA，未启用的羽化/填充配置仅存 JSON（编辑预览数据）。浏览器辅助轮廓、候选蒙版、选择集合与撤销历史不序列化。
 - 手工编辑与 WebMCP 共用 `commitScene`。批量修改先校验再原子提交，原值操作不创建历史。鼠标事务和方向键长按在结束时提交一次；历史保留最近 100 次编辑。
+
+### 分组兼容
+
+`LayerNode` 公共字段为 `id/kind/visible/locked`，`kind:"element"` 的 ID 对应一个图元，`kind:"group"` 另有 `name/children`。组与图元共用 ID 空间，每个图元必须且只能出现一次。后端拒绝重复、漏项、无效引用和超过 32 层的树。旧输入没有 `layers` 时按原 `zIndex` 生成平铺结构；完整场景、`{scene:...}`、`{elements:...}` 和纯数组继续支持。只更换 `elements` 的内部调用必须同时更新树，或明确置 `layers=None` 来构造旧格式场景。
+
+组内几何不改成相对坐标。移动组展开叶子统一平移，父子重复选择去重；换父级只改树。父级的显隐／锁定在遍历时计算，不覆盖孩子自身值。解组将被移除组的状态合并给直接孩子，保留有效状态。编辑范围、折叠状态、选择、框选辅助线都不序列化。收藏兼容旧 `element` 项；新组项使用 `group:{elements,layers}`，单图元可附 `layer` 保存显隐／锁定。
+
+带组场景的各出口使用树层序，忽略旧 `isBackground` 优先排序以免打散组。JSON 与 Lua 快照保留完整树；PNG/CSS/SVG/素材组 GIA 先按有效可见性展开再执行现有格式限制。Lua／容器节点 GIA 保留隐藏节点及成员自身状态；容器节点仍拒绝文本框、元件、其他图元，不静默省略。
 
 ## Lua 兼容
 
@@ -39,6 +48,10 @@
 末尾 `MILIASTRA_EDITOR_SCENE_V1` 保存编辑快照及绘图摘要。模板索引更改不影响快照；绘图数据修改后重新解析当前记录，不能恢复陈旧元数据。`IMAGE_TYPES`、`ROTATIONS`、`IMAGE_MASKS/TEXT_MASKS` 参与摘要；新增默认字段时须保留旧摘要兼容。
 
 文本框直接设置字号、自适应、颜色、描边、对齐和显隐；字号为整数。图片和文字使用独立模板。启用蒙版的文字也需要图片模板；蒙版父先子后创建。带蒙版路径防止 OnStart 重入，失败回收，宿主销毁时不重复销毁其子树。
+
+分组脚本增加 `GROUP_PREFAB_ID`，必须指向仅存为模板的空客户端根容器，不能使用某个模板的子节点索引。`game.InstantiateClientUIControl(index,parent)` 的 parent 传控件对象。组采用与画布同尺寸、中心锚点、单位缩放、零旋转的中性容器，保留原文字自定义锚点布局；每层子组偏移为零，图元相对位置仍为画布中心偏移。组与成员分别 `SetVisible`，隐藏不改成 `SetActive(false)`。
+
+`LAYER_GROUPS/IMAGE_LAYERS/TEXT_LAYERS/LAYER_ORDER` 作为可校验字面量参与绘图摘要，缺少这些表的旧 Lua 保留原摘要路径。改动父级、顺序或显隐会丢弃陈旧快照，再从当前绘图数据恢复；编辑专属锁定信息只在快照中保存。运行时按父先子后创建，最后按每层底→顶顺序排列同级；`GetPrimitiveGroup(id)` 返回组控件。测试覆盖嵌套、隐藏恢复、文字锚点、蒙版、重入及失败清理，仍需新产物真机验收。
 
 ## 渲染策略与证据边界
 
@@ -68,6 +81,8 @@
 `/api/export/container-node` 由 `backend/app/client_ui_export.py` 生成控件模板，不复用素材组 `json_to_gia` 链路。根资产是 `UIControlTemplate(70)`（preset=25、中心锚点、画布像素宽高）；图元为其图片子控件 `which=15`，基础形状与图片素材直接引用 `100001`–`100006` 或自带素材 ID，sibling 按底→顶写入。禁止生成服务端 `UIControlGroup(21)` 包装层、preset=24 或根引用槽 62/82。画布矩形遮罩生成透明遮罩父图片并重算子控件相对位置；圆形遮罩、文本框、元件暂不导出。图片图元可写进度填充 `514/515/508`（整数百分比），方向与起点不写。控件坐标为容器中心原点、Y 向上、Z 逆时针，旋转轴直接沿用场景值。四平台 RectTransform 同步写入 float32；根/新建子控件各自登记独立 Info.index。测试覆盖纯 Python 结构断言，并可在设置 `UGC_GIA_CODEC` 后用 ugc-tool 独立编解码器复核。
 
 Lua API 核对来源为[官方页面](https://act.mihoyo.com/ys/ugc/tutorial/detail/mhtakr07vej4)的本地加工快照，SHA-256 `4a43f93f2b322be8336ff33d9cb07b3bc3a8d4c8a931a45d18f90e4e64941bab`；原始快照标记 `2026-08-26T2213_rev223`。上述运行观察来自 MASK v1、ROTXY2；不是本项目每个新导出文件的真机验收。维护时按测试断言保留边界，不把浏览器或 VM 通过写成真机通过。
+
+子组使用 tag78/preset25、`which=15`，所有后代平铺入 accessories。每层 `relatedIds` 与 `children(503)` 同序列出直接孩子，孩子 `parent(504)` 指向直接父级。组和图片各分配独立 Info.index；初始隐藏写入 `Details.field14.field17.503=1`，不写未激活 `field14.502=1`。组使用与 Lua 相同的中性布局，画布遮罩的偏移只在直属孩子上抵消。结构测试可证明字节和坐标关系，不能证明任意深度分组已在游戏中验收。
 
 ## 接口入口
 

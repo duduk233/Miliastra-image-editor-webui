@@ -12,7 +12,68 @@ const prefabUrl = moduleUrl("../src/prefabLibrary.ts");
 const assetsUrl = moduleUrl("../src/imageLibrary.ts");
 const stretchUrl = moduleUrl("../src/imageStretch.ts");
 const library = await import(assetsUrl);
-const tools = await import(moduleUrl("../src/webmcp.ts", [["./prefabLibrary", prefabUrl], ["./imageLibrary", assetsUrl], ["./imageStretch", stretchUrl], ["./rotation", moduleUrl("../src/rotation.ts")], ["./luaMask", moduleUrl("../src/luaMask.ts")]]));
+const tools = await import(moduleUrl("../src/webmcp.ts", [["./prefabLibrary", prefabUrl], ["./imageLibrary", assetsUrl], ["./imageStretch", stretchUrl], ["./rotation", moduleUrl("../src/rotation.ts")], ["./luaMask", moduleUrl("../src/luaMask.ts")], ["./sceneLayers", moduleUrl("../src/sceneLayers.ts")]]));
+
+test("layer tools validate commands and insertion targets before editing", async () => {
+  const old = globalThis.document, definitions = new Map(), commands = [];
+  globalThis.document = { modelContext: { registerTool: async tool => definitions.set(tool.name, tool) } };
+  const dispose = tools.registerEditorTools(() => ({
+    getScene: () => ({ elements: [{id:"a",zIndex:0}], layers:[{id:"g",kind:"group",visible:false,locked:true,children:[{id:"a",kind:"element",visible:true,locked:false}]}] }),
+    editLayers: command => { commands.push(command); return {ok:true}; },
+    addElements: (elements, replace, select, insertion) => { commands.push(insertion); return {ok:true,elements}; },
+    setSelection: ids => { commands.push(ids); return {ok:true}; }
+  }));
+  const call=(name,args={})=>definitions.get(name).execute(args,{});
+  try {
+    const tree=await call("get_layers");
+    assert.deepEqual(tree.states[1],{id:"a",parentId:"g",visible:false,locked:true});
+    assert.equal((await call("get_scene")).layers[0].id,"g");
+    for(const [name,args] of [["group_layers",{ids:["a"],id:""}], ["move_layers",{ids:["a"],beforeId:"x"}],
+      ["update_layer",{id:"g",visible:1}], ["translate_layers",{ids:["g"],dx:Infinity}],
+      ["duplicate_layers",{ids:[null]}], ["set_selection",{id:"g",ids:["a"]}],
+      ["add_element",{type:"rectangle",beforeId:"a"}]]) assert.equal((await call(name,args)).ok,false,name);
+    assert.equal(commands.length,0);
+    await call("group_layers",{ids:["a","a"],name:"group"});
+    await call("move_layers",{ids:["a"],parentId:null});
+    await call("duplicate_layers",{ids:["g"],dx:0,dy:0});
+    await call("update_layer",{id:"g",visible:false,locked:false});
+    await call("add_element",{type:"rectangle",parentId:"g",beforeId:"a"});
+    await call("set_selection",{ids:["g","a"]});
+    assert.deepEqual(commands[0].ids,["a"]);
+    assert.deepEqual(commands[1],{kind:"move",ids:["a"],parentId:null,beforeId:null});
+    assert.deepEqual(commands[2],{kind:"duplicate",ids:["g"],dx:0,dy:0});
+    assert.deepEqual(commands[3].patch,{visible:false,locked:false});
+    assert.deepEqual(commands[4],{parentId:"g",beforeId:"a"});
+    assert.deepEqual(commands[5],["g","a"]);
+  } finally {dispose();globalThis.document=old;}
+});
+
+test("editor guide works without scene data and covers each read-only tool", async () => {
+  const originalDocument = globalThis.document;
+  const definitions = new Map();
+  globalThis.document = { modelContext: { registerTool: async (tool) => definitions.set(tool.name, tool) } };
+  const dispose = tools.registerEditorTools(() => ({}));
+  try {
+    const guide = definitions.get("get_editor_guide");
+    assert.equal(guide.annotations.readOnlyHint, true);
+    const result = await guide.execute({}, {});
+    assert.equal(result.ok, true);
+    assert.equal(result.docsUrl, tools.WEBMCP_GUIDE_URL);
+
+    const readTools = [...definitions.values()]
+      .filter((tool) => tool !== guide && tool.annotations?.readOnlyHint)
+      .map((tool) => tool.name);
+    assert.deepEqual(result.queries.map(({ tool }) => tool).sort(), readTools.sort());
+    for (const { tool, args } of result.queries) {
+      const schema = definitions.get(tool).inputSchema;
+      assert.ok(Object.keys(args).every((key) => Object.hasOwn(schema.properties, key)), tool);
+      assert.ok((schema.required ?? []).every((key) => Object.hasOwn(args, key)), tool);
+    }
+  } finally {
+    dispose();
+    globalThis.document = originalDocument;
+  }
+});
 
 test("mask tools preserve partial native values and reject malformed updates", async () => {
   const old = globalThis.document, definitions = new Map(), edits = [];
