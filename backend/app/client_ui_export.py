@@ -379,7 +379,8 @@ def build_container_node_gia(scene, name=""):
         units.append(_control(element_id, str(index), 83, parent=parent_id,
                               offset=offset, size=(w, h),
                               rotation=_rotation(element), color=_packed_color(element),
-                              asset=asset, fill=entry, visible=True if wrapper_id else visible))
+                              asset=asset, fill=entry, visible=True if wrapper_id else visible,
+                              stretch=element.get("type") != "image" or element.get("imageType") == "stretch"))
 
     # 主资产就是容器节点模板；附件只含它的后代，不添加服务端包装层。
     payload = (_blob(1, units[0]) + b"".join(_blob(2, unit) for unit in units[1:])

@@ -1,0 +1,38 @@
+{
+  "id": "FEATHER-02",
+  "filename": "contour-feather.gia",
+  "sha256": "2490cd5bbafceeaa405c4c469cce843701a4a9b7304eab7a964bf186ff9562b3",
+  "controls": 127,
+  "maskSamples": 30,
+  "featherEnabledSamples": 24,
+  "hardReferences": 6,
+  "explicitZeroAxes": 24,
+  "imageAssets": [
+    100001,
+    100002,
+    100003,
+    100004,
+    100005,
+    100006
+  ],
+  "allFourPlatformLayouts": true,
+  "independentWireRoundtrip": true,
+  "sourceParametersMatch": true,
+  "simulatorImportParametersMatch": true,
+  "scripts": 0,
+  "simulatorPreview": {
+    "filename": "simulator-import.png",
+    "sha256": "224a59c640f2afeae0a296346f16c920f5f2056dc9d9229046548968161dd9ac",
+    "pixelChecks": 82
+  },
+  "warnings": {
+    "independentImporter": [],
+    "simulator": [
+      "GIA 导入为已验证 UI 字段的语义导入；未知 protobuf 字段不会进入 Authoring JSON。"
+    ]
+  },
+  "evidence_source": "observed",
+  "runtime": "simulator",
+  "device_status": "pending",
+  "scope": "local structural/import/render checks; native contour feather behavior awaits one PNG"
+}

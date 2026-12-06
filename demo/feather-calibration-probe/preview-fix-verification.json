@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-06",
+  "evidence_source": "observed",
+  "runtime": "simulator",
+  "device_status": "not_required",
+  "scope": "Local regression and rendering checks for the preview calibration; no new device acceptance claim",
+  "frontend": {"testsPassed": 83, "failed": 0, "buildPassed": true},
+  "backend": {"testsPassed": 236, "failed": 0, "skipped": 4, "skipReasons": ["UGC_GIA_CODEC unset", "FENGARI_MODULE_PATH unset"]},
+  "simulator": {"testsPassed": 494, "failed": 0, "skipped": 27, "buildPassed": true, "skipReasons": ["browser harness disabled in full suite", "DSH-specific browser checks not enabled"]},
+  "explicitBrowserChecks": {"browser": "Microsoft Edge", "testsPassed": 2, "failed": 0, "skipped": 0,
+    "coverage": ["GPU and PNG consistency", "tree and flat masks", "parent scale", "editor property edits", "equal-width Pixel/Percentage mode switch", "inversion", "nested group compositing"]},
+  "webuiPage": {"input": "webui-preview.json", "operation": "Upload JSON, import, fit canvas", "elements": 149, "visibleMaskImages": 21,
+    "capture": "webui-fixed-browser.png", "consoleErrors": 0,
+    "X16MaskRaster": {"size": [424, 344], "distanceAlphaByte": [[0.25, 0], [4.25, 62], [6.75, 131], [10.25, 221]]}},
+  "comparisonPage": {"beforeAfterSelectionPassed": true, "consoleErrors": 0},
+  "coverageComparison": "preview-fix.json",
+  "giaChecks": "verification-current.json"
+}

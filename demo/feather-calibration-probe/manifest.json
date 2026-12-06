@@ -1,0 +1,20 @@
+{
+  "id": "FEATHER-01",
+  "date": "2026-12-06",
+  "filename": "feather-calibration.gia",
+  "bytes": 188913,
+  "sha256": "adc8d88ac20a2ca60fc6048d5dab0fab5d6ea03994c99964b8cf0ffa70b9de7e",
+  "rootAsset": "UIControlTemplate(70)",
+  "rootName": "FEATHER-01 羽化标定",
+  "canvas": [
+    1600,
+    900
+  ],
+  "controls": 220,
+  "scripts": 0,
+  "featherSamples": 21,
+  "alphaSwatches": 26,
+  "deviceStatus": "pending",
+  "buildSource": "build.py",
+  "probe": "probe.json"
+}

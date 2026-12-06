@@ -6,11 +6,12 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from fastapi import HTTPException
 
-from app import client_ui_export
-from app.main import ExportRequest, SceneDocumentModel, export_container_node, scene_to_css
+from app import client_ui_export, lua_scene
+from app.main import ExportRequest, SceneDocumentModel, export_container_node, export_lua, scene_to_css
 from vendor.primitive_shape.gia_lua import (
     _children,
     _components,
@@ -205,6 +206,25 @@ class ContainerNodeGiaTests(unittest.TestCase):
             self.assertAlmostEqual(x + 10, source["x"] - 100, places=5)
             self.assertAlmostEqual(y + 15, 80 - source["y"], places=5)
 
+    def test_image_type_is_preserved_independently_on_content_and_mask(self):
+        for image_type in (None, "basic", "stretch"):
+            for mask_type in (None, "basic", "stretch"):
+                with self.subTest(image_type=image_type, mask_type=mask_type):
+                    scene = sample_scene()
+                    image = {**scene["elements"][1], "type": "image", "imageAssetId": 106030}
+                    if image_type is not None:
+                        image["imageType"] = image_type
+                    scene["elements"] = [image]
+                    _, _, plain = decode(client_ui_export.build_container_node_gia(scene))
+                    expected = int(image_type == "stretch")
+                    self.assertEqual(_get(body(plain[1], 96, 84), 504), expected)
+                    image["luaMask"] = {"enabled": True, "imageId": 106030, "imageType": mask_type}
+                    _, _, masked = decode(client_ui_export.build_container_node_gia(scene))
+                    self.assertEqual(_get(body(masked[1], 96, 84), 504), int(mask_type != "basic"))
+                    self.assertEqual(_get(body(masked[2], 96, 84), 504), expected)
+                    self.assertEqual(_get(body(masked[2], 96, 84), 503), 106030)
+                    self.assertEqual(_vector(layouts(masked[2])[1][0][1], 508, (1, 2, 3), (0, 0, 0)), [5, 90, 30])
+
     def test_progress_fill_writes_enable_shape_direction_and_integer_percent(self):
         scene = sample_scene()
         scene["elements"][1]["luaMask"] = {"enabled": True, "enableFill": True, "fillType": "vertical",
@@ -241,6 +261,27 @@ class ContainerNodeGiaTests(unittest.TestCase):
         _, _, units = decode(client_ui_export.build_container_node_gia(scene))
         unused = body(units[3], 97, 85)
         self.assertFalse(_get(unused, 514))
+
+    def test_container_endpoint_resolves_image_types_like_lua(self):
+        bordered = {106030: {"border": {"left": 8, "right": 8, "top": 8, "bottom": 8}}}
+        flat = {106030: {"border": {"left": 0, "right": 0, "top": 0, "bottom": 0}}}
+        for requested, metadata, expected in (
+            (None, bordered, "stretch"), ("basic", bordered, "basic"), ("stretch", bordered, "stretch"),
+            (None, flat, "basic"), ("stretch", flat, "basic"), ("stretch", {}, "basic"),
+        ):
+            with self.subTest(requested=requested, metadata=metadata):
+                scene = sample_scene()
+                image = {**scene["elements"][1], "type": "image", "imageAssetId": 106030}
+                if requested is not None:
+                    image["imageType"] = requested
+                scene["elements"] = [image]
+                request = ExportRequest(scene=SceneDocumentModel(**scene))
+                with mock.patch("app.main.load_image_metas", return_value=metadata):
+                    response = export_container_node(request)
+                    lua = export_lua(request).body.decode()
+                _, _, units = decode(response.body)
+                self.assertEqual(_get(body(units[1], 96, 84), 504), int(expected == "stretch"))
+                self.assertEqual(lua_scene.read_drawing(lua)["imageTypes"], [expected])
 
     def test_element_mask_wraps_content_with_transparent_parent_and_fields(self):
         scene = sample_scene()

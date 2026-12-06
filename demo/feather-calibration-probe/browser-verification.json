@@ -1,0 +1,49 @@
+{
+  "id": "FEATHER-01",
+  "date": "2026-12-06",
+  "runtime": "local Edge headless; not a device result",
+  "checks": [
+    {
+      "region": "all",
+      "viewBox": "0 0 1600 900"
+    },
+    {
+      "region": "X",
+      "viewBox": "36 92 1528 184"
+    },
+    {
+      "region": "Y",
+      "viewBox": "36 290 1528 144"
+    },
+    {
+      "region": "B",
+      "viewBox": "36 448 1528 144"
+    },
+    {
+      "region": "A",
+      "viewBox": "36 622 1528 106"
+    },
+    {
+      "region": "C",
+      "viewBox": "36 742 1528 106"
+    }
+  ],
+  "page": {
+    "imageSwitch": true,
+    "regions": 6,
+    "narrowWidth": 390,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  "simulator": {
+    "importedViaFilePicker": true,
+    "maskGroups": 21,
+    "canvas": [
+      1600,
+      900
+    ],
+    "fullBoardVisible": true,
+    "sourceSha256": "adc8d88ac20a2ca60fc6048d5dab0fab5d6ea03994c99964b8cf0ffa70b9de7e",
+    "errors": []
+  }
+}

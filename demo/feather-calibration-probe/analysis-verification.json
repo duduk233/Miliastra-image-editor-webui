@@ -1,0 +1,86 @@
+{
+  "source": "simulator-import.png",
+  "sourceSha256": "2a5998ab57c67deae324b27241bf365275a8b47db5f93d3a7206e3efb28f03ee",
+  "meaning": "measurement-pipeline control using an existing known linear renderer; not device evidence",
+  "registration": {
+    "fiducials": [
+      {
+        "id": "TL",
+        "canvas": [
+          22,
+          22
+        ],
+        "capture": [
+          22.0,
+          22.0
+        ]
+      },
+      {
+        "id": "TR",
+        "canvas": [
+          1578,
+          22
+        ],
+        "capture": [
+          1578.0,
+          22.0
+        ]
+      },
+      {
+        "id": "BL",
+        "canvas": [
+          22,
+          878
+        ],
+        "capture": [
+          22.0,
+          878.0
+        ]
+      },
+      {
+        "id": "BR",
+        "canvas": [
+          1578,
+          878
+        ],
+        "capture": [
+          1578.0,
+          878.0
+        ]
+      }
+    ],
+    "scale": [
+      1.0,
+      1.0
+    ],
+    "offset": [
+      6.532812638290003e-13,
+      -1.513665545949682e-19
+    ],
+    "searchBox": [
+      0,
+      0,
+      1600,
+      900
+    ],
+    "maxResidualPixels": 6.532812638290178e-13,
+    "pixelCoordinates": "pixel centers at index + 0.5"
+  },
+  "currentLinearRmse": 0.0018687762113657974,
+  "recoveredLinearFactor": 1.0027236495616865,
+  "smoothControlRmse": 0.013541521421378168,
+  "maxTransitionErrorCanvas": 0.08627746279234572,
+  "translatedBoardCheck": {
+    "offset": [
+      83,
+      47
+    ],
+    "searchBox": [
+      83,
+      47,
+      1600,
+      900
+    ],
+    "allProfilesUnchanged": true
+  }
+}

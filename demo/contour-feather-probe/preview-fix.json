@@ -1,0 +1,272 @@
+{
+  "source": "device-20261206-2108.png",
+  "sourceSha256": "a66fe8d1ef9e8568a91d292433157a900da504737bac076a4e131a3cd8c8b4d9",
+  "baselineSha256": "224a59c640f2afeae0a296346f16c920f5f2056dc9d9229046548968161dd9ac",
+  "inputSha256": {
+    "frontend/src/maskPreview.ts": "e4974aca48184298d4cff19bb1d0092ca0433454d5f1c96f99abf4ded9169b10",
+    "frontend/src/maskShapes.ts": "494a49e81905c93f62c45e4f3f0b60006fbfcb4f8d6bea079920503e1f20a705"
+  },
+  "simulatorInputSha256": {
+    "studio/play/image-mask.js": "737d0fcbd407ce4569fef4314e1033b4ea6eac56ded825441cbef2ae6d93f795",
+    "studio/play/image-mask-raster.js": "c15d3002f849d0ec98e7c115d4a55f23e031a358d0ce2571d40c53b4c5e91cd6",
+    "studio/assets/primitives.js": "dd2f9301e330e75af2b718e40021c8a1af31de8df79eff6b45da0e7f366160ce"
+  },
+  "method": "Actual WebUI raster and simulator sampler at globally registered original PNG pixel centers; no per-shape alignment or fit. Frozen pre-fix GIA render bilinearly sampled at those positions.",
+  "wholeVisibleShape": {
+    "count": 366215,
+    "beforeRmse": 0.4040607621081932,
+    "webuiRmse": 0.17128650745587648,
+    "simulatorRmse": 0.17127773187686277,
+    "maxPreviewDifference": 0.26550067299605784
+  },
+  "stableObservedPoints": {
+    "count": 329,
+    "beforeRmse": 0.371830482680053,
+    "webuiRmse": 0.005604316619452973,
+    "simulatorRmse": 0.005604316619452895,
+    "maxPreviewDifference": 1.6653345369377348e-15
+  },
+  "samples": [
+    {
+      "id": "A1",
+      "count": 41209,
+      "beforeRmse": 0.053971322783615605,
+      "webuiRmse": 0.057631244894088614,
+      "simulatorRmse": 0.08139582498287437,
+      "maxPreviewDifference": 0.47999999999956344
+    },
+    {
+      "id": "A2",
+      "count": 40186,
+      "beforeRmse": 0.0412059551577153,
+      "webuiRmse": 0.04378159528596723,
+      "simulatorRmse": 0.04631653398981362,
+      "maxPreviewDifference": 0.2818181818184371
+    },
+    {
+      "id": "A3",
+      "count": 39987,
+      "beforeRmse": 0.026556746754609728,
+      "webuiRmse": 0.020712967286867605,
+      "simulatorRmse": 0.01925620652031768,
+      "maxPreviewDifference": 0.2685714285710219
+    },
+    {
+      "id": "A4",
+      "count": 39761,
+      "beforeRmse": 0.009727941322520353,
+      "webuiRmse": 0.009265574088702407,
+      "simulatorRmse": 0.009337475689904404,
+      "maxPreviewDifference": 0.008072952112461174
+    },
+    {
+      "id": "A5",
+      "count": 38852,
+      "beforeRmse": 0.008572752145540867,
+      "webuiRmse": 0.008429093659703126,
+      "simulatorRmse": 0.008417274689497102,
+      "maxPreviewDifference": 0.0033866851915521634
+    },
+    {
+      "id": "B1",
+      "count": 32896,
+      "beforeRmse": 0.029392050724810673,
+      "webuiRmse": 0.032291419792585464,
+      "simulatorRmse": 0.03229141979258551,
+      "maxPreviewDifference": 2.986499936241671e-14
+    },
+    {
+      "id": "B2",
+      "count": 32466,
+      "beforeRmse": 0.24771039392859462,
+      "webuiRmse": 0.02355474842989222,
+      "simulatorRmse": 0.02355474842989215,
+      "maxPreviewDifference": 2.19824158875781e-14
+    },
+    {
+      "id": "B3",
+      "count": 32461,
+      "beforeRmse": 0.2475535832247184,
+      "webuiRmse": 0.019914694201639084,
+      "simulatorRmse": 0.020132598944629907,
+      "maxPreviewDifference": 0.26119887955142523
+    },
+    {
+      "id": "B4",
+      "count": 32472,
+      "beforeRmse": 0.19805160251642773,
+      "webuiRmse": 0.02039416605279362,
+      "simulatorRmse": 0.02039413470951717,
+      "maxPreviewDifference": 0.0016358543417357165
+    },
+    {
+      "id": "B5",
+      "count": 32304,
+      "beforeRmse": 0.24436393103931311,
+      "webuiRmse": 0.018702944181608096,
+      "simulatorRmse": 0.018702944181608238,
+      "maxPreviewDifference": 2.9531932455029164e-14
+    },
+    {
+      "id": "C1",
+      "count": 21337,
+      "beforeRmse": 0.04224127578223155,
+      "webuiRmse": 0.051117796733516484,
+      "simulatorRmse": 0.05111779673351649,
+      "maxPreviewDifference": 2.842170943040401e-14
+    },
+    {
+      "id": "C2",
+      "count": 21026,
+      "beforeRmse": 0.3742078480969604,
+      "webuiRmse": 0.04392538992821591,
+      "simulatorRmse": 0.04392538992821588,
+      "maxPreviewDifference": 2.842170943040401e-14
+    },
+    {
+      "id": "C3",
+      "count": 20830,
+      "beforeRmse": 0.2599730716368533,
+      "webuiRmse": 0.020973191847820895,
+      "simulatorRmse": 0.020973191847820843,
+      "maxPreviewDifference": 3.164135620181696e-14
+    },
+    {
+      "id": "C4",
+      "count": 20839,
+      "beforeRmse": 0.2649432976746477,
+      "webuiRmse": 0.025700514896701197,
+      "simulatorRmse": 0.025700514896701162,
+      "maxPreviewDifference": 2.3592239273284576e-14
+    },
+    {
+      "id": "C5",
+      "count": 20817,
+      "beforeRmse": 0.369483421002231,
+      "webuiRmse": 0.030886769672482217,
+      "simulatorRmse": 0.030886769672482255,
+      "maxPreviewDifference": 2.4868995751603507e-14
+    },
+    {
+      "id": "D1",
+      "count": 11037,
+      "beforeRmse": 0.10427713151239917,
+      "webuiRmse": 0.1192122994697656,
+      "simulatorRmse": 0.11921292824652749,
+      "maxPreviewDifference": 0.04746625923090666
+    },
+    {
+      "id": "D2",
+      "count": 10873,
+      "beforeRmse": 0.504127503798415,
+      "webuiRmse": 0.11721187459752155,
+      "simulatorRmse": 0.11721234857620261,
+      "maxPreviewDifference": 0.04746625923090666
+    },
+    {
+      "id": "D3",
+      "count": 10871,
+      "beforeRmse": 0.5043038473964541,
+      "webuiRmse": 0.11683031185548619,
+      "simulatorRmse": 0.11683026218687866,
+      "maxPreviewDifference": 0.04256792171407623
+    },
+    {
+      "id": "D4",
+      "count": 10850,
+      "beforeRmse": 0.4630315813388911,
+      "webuiRmse": 0.11815733658741724,
+      "simulatorRmse": 0.11815733658741724,
+      "maxPreviewDifference": 3.855249453010856e-14
+    },
+    {
+      "id": "D5",
+      "count": 10810,
+      "beforeRmse": 0.6015037306094752,
+      "webuiRmse": 0.11842822675753961,
+      "simulatorRmse": 0.11842822675753954,
+      "maxPreviewDifference": 3.652633751016765e-14
+    },
+    {
+      "id": "E1",
+      "count": 14596,
+      "beforeRmse": 0.3351975928815666,
+      "webuiRmse": 0.35117940954726046,
+      "simulatorRmse": 0.3511794095472605,
+      "maxPreviewDifference": 3.4083846855992306e-14
+    },
+    {
+      "id": "E2",
+      "count": 14525,
+      "beforeRmse": 0.5713224607561681,
+      "webuiRmse": 0.33651283468817367,
+      "simulatorRmse": 0.33651283468817367,
+      "maxPreviewDifference": 3.064215547965432e-14
+    },
+    {
+      "id": "E3",
+      "count": 14411,
+      "beforeRmse": 0.5646823902030305,
+      "webuiRmse": 0.34941297965685303,
+      "simulatorRmse": 0.34941297965685286,
+      "maxPreviewDifference": 3.6359804056473877e-14
+    },
+    {
+      "id": "E4",
+      "count": 14398,
+      "beforeRmse": 0.5190529530287707,
+      "webuiRmse": 0.3488141295845746,
+      "simulatorRmse": 0.3488141295845746,
+      "maxPreviewDifference": 2.7783331191244542e-14
+    },
+    {
+      "id": "E5",
+      "count": 14361,
+      "beforeRmse": 0.6303855963070231,
+      "webuiRmse": 0.33442193574889806,
+      "simulatorRmse": 0.334421935748898,
+      "maxPreviewDifference": 3.008704396734174e-14
+    },
+    {
+      "id": "F1",
+      "count": 13646,
+      "beforeRmse": 0.2792291282297959,
+      "webuiRmse": 0.3046629666880954,
+      "simulatorRmse": 0.30466296668809556,
+      "maxPreviewDifference": 2.919886554764162e-14
+    },
+    {
+      "id": "F2",
+      "count": 13037,
+      "beforeRmse": 0.4972572450563773,
+      "webuiRmse": 0.26621516817983776,
+      "simulatorRmse": 0.2662151681798379,
+      "maxPreviewDifference": 2.8976820942716586e-14
+    },
+    {
+      "id": "F3",
+      "count": 12990,
+      "beforeRmse": 0.4978039202502591,
+      "webuiRmse": 0.2657076178459545,
+      "simulatorRmse": 0.2655068818949485,
+      "maxPreviewDifference": 0.26550067299605784
+    },
+    {
+      "id": "F4",
+      "count": 13021,
+      "beforeRmse": 0.4763775598459122,
+      "webuiRmse": 0.24999195660129883,
+      "simulatorRmse": 0.2499919484776815,
+      "maxPreviewDifference": 0.0016358543417357165
+    },
+    {
+      "id": "F5",
+      "count": 12853,
+      "beforeRmse": 0.548301709347286,
+      "webuiRmse": 0.21380103706650624,
+      "simulatorRmse": 0.21380103706650608,
+      "maxPreviewDifference": 2.65898414397725e-14
+    }
+  ],
+  "limits": "Visible-shape metrics include geometric proxy and antialiasing errors. Stable points exclude mixed hard-reference boundaries. Custom images and Percentage are not validated by this capture."
+}

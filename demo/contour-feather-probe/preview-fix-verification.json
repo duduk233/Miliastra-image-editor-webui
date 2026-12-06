@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-06",
+  "evidence_source": "observed",
+  "runtime": "simulator",
+  "device_status": "not_required",
+  "scope": "Local implementation verification; original device observations are recorded separately",
+  "frontend": {"testsPassed": 85, "failed": 0, "buildPassed": true},
+  "backend": {"testsPassed": 236, "failed": 0, "skipped": 4, "skipReasons": ["FENGARI_MODULE_PATH not configured (3 Lua VM checks)", "UGC_GIA_CODEC not configured (1 optional codec check); independent GIA verification ran separately"]},
+  "simulator": {"testsPassed": 496, "failed": 0, "skipped": 27, "buildPassed": true, "skipReasons": ["browser harness disabled in full suite", "DSH-specific browser checks not enabled"]},
+  "simulatorBrowser": {"browser": "Microsoft Edge", "testsPassed": 2, "failed": 0, "skipped": 0, "covers": ["GPU/PNG/flat rendering for all five nonrectangular Pixel masks", "DOM circle diagonal and rectangle-edge fading", "mode switching, inversion, parent scale, texture refresh"]},
+  "webuiBrowser": {
+    "productionBundle": "index-y6F968CR.js",
+    "importedElements": 63,
+    "maskPreviews": 30,
+    "consoleErrors": 0,
+    "image": "webui-fixed-browser.png",
+    "sampleCoordinates": {
+      "space": "mask-local X right, Y down",
+      "interior": {"B5": [36, 36], "C5": [-25, 0], "D5": [11, 11], "E5": [0, -28], "F5": [35, 35]},
+      "edge": {"B5": [50, 0], "C5": [0, 50], "D5": [50, 0], "E5": [49, -15], "F5": [50, 0]},
+      "center": [0, 0], "outside": [60, 0]
+    },
+    "actualMaskPixels": [
+      {"id": "B5", "interior": 255, "edge": 109, "center": 255, "outside": 0},
+      {"id": "C5", "interior": 255, "edge": 109, "center": 255, "outside": 0},
+      {"id": "D5", "interior": 255, "edge": 109, "center": 255, "outside": 0},
+      {"id": "E5", "interior": 255, "edge": 138, "center": 255, "outside": 0},
+      {"id": "F5", "interior": 255, "edge": 109, "center": 0, "outside": 0}
+    ]
+  },
+  "observedRegressionPoints": 487,
+  "comparison": "preview-fix.json",
+  "giaImportVerification": "verification-current.json",
+  "originalGiaAndPngPreserved": true,
+  "preFixSimulatorPreviewPreserved": true
+}

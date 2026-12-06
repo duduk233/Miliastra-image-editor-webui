@@ -56,11 +56,14 @@
 ## 渲染策略与证据边界
 
 - 图片类型按素材边框判断：任一边界大于零可拉伸，无边框只支持基础。浏览器整数切片与 PNG 共用边界语义，缩略图不作绘图贴图。
+- TORDER-01 导入对照确认了父缩放关系和填充分界。圆形蒙版细边以及 106030 的拉伸圆角和线宽仍有差异。图中 WebUI 的空白格超出了其场景模型能表达的层级范围。[导入画面对照](../demo/transform-order-probe/renders-20261206/detail-comparison.png)
+- [FEATHER-01](../demo/feather-calibration-probe/README.md)的原始 PNG 来自原生编辑器 90% 画布预览。矩形 Pixel 预览现采用 `t=clamp(边缘内距/(局部宽度×0.83),0,1)`、`alpha=t²(3−2t)`，两轴相乘；0.83 是显示校准，不写回保存或导出。[位置对齐后的对照](../demo/feather-calibration-probe/preview-comparison.png)与[测量数据](../demo/feather-calibration-probe/preview-fix.json)使用实际预览代码，未逐边平移。该近似不代表已确定原生着色器或跨分辨率公式。
+- [FEATHER-02](../demo/contour-feather-probe/README.md)原始 PNG 确认受测五种非矩形蒙版的 Pixel 羽化来自控件矩形边界，斜边、凹角与孔洞不另起渐变。两端将原轮廓 alpha 乘以矩形两轴平滑渐变，栅格采样留白不计入边缘内距；不再沿透明轮廓扫描 Pixel 距离。[完整像素与稳定采样对照](../demo/contour-feather-probe/device-20261206-2108.md)分别保留羽化误差和代理轮廓残差。相同策略用于其它图片但未逐素材验证，Percentage 沿用原近似。
 - 图片原生 `imageType` 是条件能力，Lua 设置需兼容保护。模板实例化成功不表示图片绑定成功，蒙版读取来源和 ID 核对绑定。
-- 正交投影采用 Z-X-Y（`Ry * Rx * Rz`）；单轴图片压缩/翻面有真机观察，混合轴及其它控件不据此宣称已通过。
-- 矩形遮罩裁切后代、透明着色仍遮罩、Pixel 羽化向内有 MASK v1 真机观察。网页反转只在蒙版矩形内取 alpha 补集，框外仍裁掉，与 issue 中的真机观察一致。非矩形轮廓、反转时的半透明边缘、百分比及精确合成仍待验。向内羽化按扫描线近似，辅助虚线沿原轮廓。 [Issue #1](https://github.com/1475505/Miliastra-image-editor-webui/issues/1)
+- 正交投影采用 Z-X-Y（`Ry * Rx * Rz`）；单轴图片压缩/翻面已有真机观察。[TORDER-01](../demo/transform-order-probe/device-20261205.md) 补充了 XYZ=`30/45/20°`、嵌套单轴组合、父非等比缩放与子旋转、偏心轴心的静态显示证据；不外推全部控件或深度裁切。
+- 矩形遮罩裁切后代、透明着色仍遮罩、Pixel 羽化向内有 MASK v1 真机观察。TORDER-01 第 2/3 行确认受测蒙版内外变换、嵌套硬蒙版求交，以及仅在内蒙版矩形内取 alpha 补集、再受外蒙版裁切。第 4 行支持矩形两轴透明度相乘、Pixel 过渡宽度不随父 `(1.6,.65)` 缩放；预览按累计轴长度换算局部宽度，保存与导出保留原参数。倾转/斜切下的羽化尺度、Percentage 线性与扫描线过渡、反转时的半透明合成仍为近似。辅助虚线沿原轮廓。
 - 百分比网页过渡宽度为 `轴尺寸 × (1-clamp(range,0,100)/100)/2`，不回写原参数。不能当作原生公式。
-- 进度填充的 Lua 写入使用官方脚本 API 的 `SetFillHorizontal/Vertical/Radial90/Radial180/Radial360`（属性 `fillType/fillAmount` 与方向枚举均有文档，不是 GIA 推断）；API 没有 enableFill 或顺时针开关，`fillType` 决定方式、扫描固定顺时针。填充随 `enabled` 生效：未启用时运行时 `SetFillUnused`、容器 GIA 不写字段。面板百分比仅用于显示，模型与 Lua 传 `0–1`，容器 GIA 写整数百分比。网页横向/纵向为精确半平面，环绕按 ugc-tool 的 CSS conic 近似，均非真机公式。
+- 进度填充的 Lua 写入使用官方脚本 API 的 `SetFillHorizontal/Vertical/Radial90/Radial180/Radial360`。`fillType` 决定方式，扫描固定顺时针。启用蒙版时填充生效，关闭时运行时使用 `SetFillUnused`，容器 GIA 省略填充字段。面板用百分比显示，模型与 Lua 传 `0–1`，容器 GIA 写整数百分比。网页横向和纵向按比例裁切，径向在归一化图片坐标中求角度，再随尺寸和内容旋转变换。0% 全空，100% 显示整图。真机对照支持 Radial90 左下 50%、Radial180 Top 25%、Radial360 Top 13%，以及 106030 在 190×70、Radial90 左下 37% 下的 Basic/Stretch 差异。其它起点、进度与切片边界沿用同一预览策略。[逐格结果与测量](../demo/transform-order-probe/device-20261205.md)
 - 容器节点 GIA 按 ugc-tool 的 84 组件映射写 `enable_fill(514)`、`fill_type(515)`、方向/起点（503/504/506/507）与 `field508` 整数百分比；环绕固定顺时针，505 保持模板默认 1，不提供开关。`03_客户端控件字段表` 仅确认 515=1/4 与默认进度，2/3/5、508≠100 及方向字段仍在 `probes/image-fill-gia` 待回收。
 - 容器节点 GIA 把图元蒙版导出为透明父图片控件（`enable_mask(501)`、羽化 509/510/511/512/513、反转 516），与 Lua 的父子控件结构一致；矩形裁切后代沿用 MASK v1 真机结论，GIA 专属蒙版字段仍按 ugc-tool 映射，未单独做真机验证。
 - 旧 Lua 的 `IMAGE_MASKS/TEXT_MASKS` 只在填充组偏离默认时写入；`validate_mask` 只回显输入中出现的填充键，保持 `MILIASTRA_EDITOR_SCENE_V1` 摘要不变。
@@ -78,7 +81,9 @@
 
 ### 客户端「容器节点」GIA
 
-`/api/export/container-node` 由 `backend/app/client_ui_export.py` 生成控件模板，不复用素材组 `json_to_gia` 链路。根资产是 `UIControlTemplate(70)`（preset=25、中心锚点、画布像素宽高）；图元为其图片子控件 `which=15`，基础形状与图片素材直接引用 `100001`–`100006` 或自带素材 ID，sibling 按底→顶写入。禁止生成服务端 `UIControlGroup(21)` 包装层、preset=24 或根引用槽 62/82。画布矩形遮罩生成透明遮罩父图片并重算子控件相对位置；圆形遮罩、文本框、元件暂不导出。图片图元可写进度填充 `514/515/508`（整数百分比），方向与起点不写。控件坐标为容器中心原点、Y 向上、Z 逆时针，旋转轴直接沿用场景值。四平台 RectTransform 同步写入 float32；根/新建子控件各自登记独立 Info.index。测试覆盖纯 Python 结构断言，并可在设置 `UGC_GIA_CODEC` 后用 ugc-tool 独立编解码器复核。
+`/api/export/container-node` 由 `backend/app/client_ui_export.py` 生成控件模板，不复用素材组 `json_to_gia` 链路。根资产是 `UIControlTemplate(70)`（preset=25、中心锚点、画布像素宽高）；图元为其图片子控件 `which=15`，基础形状与图片素材直接引用 `100001`–`100006` 或自带素材 ID，sibling 按底→顶写入。禁止生成服务端 `UIControlGroup(21)` 包装层、preset=24 或根引用槽 62/82。画布矩形遮罩生成透明遮罩父图片并重算子控件相对位置；圆形画布遮罩、文本框、元件暂不导出。图片图元可写进度填充 `514/515/508`（整数百分比）及方向/起点，字段边界见上文。控件坐标为容器中心原点、Y 向上、Z 逆时针，旋转轴直接沿用场景值。四平台 RectTransform 同步写入 float32；根/新建子控件各自登记独立 Info.index。测试覆盖纯 Python 结构断言，并可在设置 `UGC_GIA_CODEC` 后用 ugc-tool 独立编解码器复核。
+
+容器出口与 Lua 等出口共用素材边框校正：省略类型时按能力选默认值，显式 Basic 保留，不支持的 Stretch 回退 Basic。内容图片在 A 槽 `504` 独立写入 Basic=0／Stretch=1，不沿用蒙版父图片的类型；基础图元保持 Stretch。蒙版“保持默认”的 Lua 路径不覆盖模板类型，GIA 新建父图片沿用编码默认 Stretch；使用自定义 Lua 模板时不能假定两者的默认类型必然相同。
 
 Lua API 核对来源为[官方页面](https://act.mihoyo.com/ys/ugc/tutorial/detail/mhtakr07vej4)的本地加工快照，SHA-256 `4a43f93f2b322be8336ff33d9cb07b3bc3a8d4c8a931a45d18f90e4e64941bab`；原始快照标记 `2026-08-26T2213_rev223`。上述运行观察来自 MASK v1、ROTXY2；不是本项目每个新导出文件的真机验收。维护时按测试断言保留边界，不把浏览器或 VM 通过写成真机通过。
 

@@ -1,0 +1,28 @@
+{
+  "id": "FEATHER-02",
+  "date": "2026-12-06",
+  "filename": "contour-feather.gia",
+  "bytes": 107497,
+  "sha256": "2490cd5bbafceeaa405c4c469cce843701a4a9b7304eab7a964bf186ff9562b3",
+  "rootAsset": "UIControlTemplate(70)",
+  "rootName": "FEATHER-02 图形羽化对照",
+  "canvas": [
+    1600,
+    900
+  ],
+  "controls": 127,
+  "scripts": 0,
+  "maskSamples": 30,
+  "featherEnabledSamples": 24,
+  "hardReferences": 6,
+  "alphaSwatches": 13,
+  "imageAssets": [
+    100001,
+    100002,
+    100003,
+    100004,
+    100005,
+    100006
+  ],
+  "deviceStatus": "pending"
+}

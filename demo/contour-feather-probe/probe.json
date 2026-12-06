@@ -1,0 +1,3538 @@
+{
+  "format": "native-contour-feather-v1",
+  "id": "FEATHER-02",
+  "date": "2026-12-06",
+  "canvas": [
+    1600,
+    900
+  ],
+  "nodes": [
+    {
+      "id": "FEATHER-02 图形羽化对照",
+      "kind": "container",
+      "parent": null,
+      "center": [
+        800,
+        450
+      ],
+      "size": [
+        1600,
+        900
+      ]
+    },
+    {
+      "id": "Board background",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        800,
+        450
+      ],
+      "size": [
+        1600,
+        900
+      ],
+      "color": "#101b2b",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Title",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        800,
+        34
+      ],
+      "size": [
+        1400,
+        46
+      ],
+      "text": "FEATHER-02  /  SHAPE MASK FEATHER",
+      "fontSize": 26,
+      "minimumFontSize": 20,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Instruction",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        800,
+        70
+      ],
+      "size": [
+        1440,
+        36
+      ],
+      "text": "ROOT SCALE 1  |  ONE FULL ORIGINAL PNG  |  ALL MASKS 112 x 112",
+      "fontSize": 16,
+      "minimumFontSize": 10,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Column 1",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        320,
+        104
+      ],
+      "size": [
+        232,
+        38
+      ],
+      "text": "1  HARD / OFF",
+      "fontSize": 18,
+      "minimumFontSize": 12,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Column 2",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        580,
+        104
+      ],
+      "size": [
+        232,
+        38
+      ],
+      "text": "2  X=16  Y=0",
+      "fontSize": 18,
+      "minimumFontSize": 12,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Column 3",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        840,
+        104
+      ],
+      "size": [
+        232,
+        38
+      ],
+      "text": "3  X=0  Y=16",
+      "fontSize": 18,
+      "minimumFontSize": 12,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Column 4",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1100,
+        104
+      ],
+      "size": [
+        232,
+        38
+      ],
+      "text": "4  X=8  Y=8",
+      "fontSize": 18,
+      "minimumFontSize": 12,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Column 5",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1360,
+        104
+      ],
+      "size": [
+        232,
+        38
+      ],
+      "text": "5  X=16  Y=16",
+      "fontSize": 18,
+      "minimumFontSize": 12,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "A background",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        800,
+        176
+      ],
+      "size": [
+        1528,
+        114
+      ],
+      "color": "#1a2b3d",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "A label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        142,
+        161
+      ],
+      "size": [
+        196,
+        38
+      ],
+      "text": "A  RECTANGLE",
+      "fontSize": 18,
+      "minimumFontSize": 12,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "A asset",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        142,
+        194
+      ],
+      "size": [
+        190,
+        34
+      ],
+      "text": "100001",
+      "fontSize": 14,
+      "minimumFontSize": 9,
+      "color": "#9cb2ca",
+      "alphaByte": 255
+    },
+    {
+      "id": "A1 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        320,
+        176
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100001,
+      "mask": true,
+      "enableSoftEdge": false,
+      "feather": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "A1 content",
+      "kind": "image",
+      "parent": "A1 mask",
+      "center": [
+        320,
+        176
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "A2 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        580,
+        176
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100001,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        16,
+        0
+      ]
+    },
+    {
+      "id": "A2 content",
+      "kind": "image",
+      "parent": "A2 mask",
+      "center": [
+        580,
+        176
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "A3 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        840,
+        176
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100001,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        0,
+        16
+      ]
+    },
+    {
+      "id": "A3 content",
+      "kind": "image",
+      "parent": "A3 mask",
+      "center": [
+        840,
+        176
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "A4 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1100,
+        176
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100001,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        8,
+        8
+      ]
+    },
+    {
+      "id": "A4 content",
+      "kind": "image",
+      "parent": "A4 mask",
+      "center": [
+        1100,
+        176
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "A5 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1360,
+        176
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100001,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "A5 content",
+      "kind": "image",
+      "parent": "A5 mask",
+      "center": [
+        1360,
+        176
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "B background",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        800,
+        294
+      ],
+      "size": [
+        1528,
+        114
+      ],
+      "color": "#1a2b3d",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "B label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        142,
+        279
+      ],
+      "size": [
+        196,
+        38
+      ],
+      "text": "B  CIRCLE",
+      "fontSize": 18,
+      "minimumFontSize": 12,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "B asset",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        142,
+        312
+      ],
+      "size": [
+        190,
+        34
+      ],
+      "text": "100002",
+      "fontSize": 14,
+      "minimumFontSize": 9,
+      "color": "#9cb2ca",
+      "alphaByte": 255
+    },
+    {
+      "id": "B1 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        320,
+        294
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100002,
+      "mask": true,
+      "enableSoftEdge": false,
+      "feather": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "B1 content",
+      "kind": "image",
+      "parent": "B1 mask",
+      "center": [
+        320,
+        294
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "B2 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        580,
+        294
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100002,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        16,
+        0
+      ]
+    },
+    {
+      "id": "B2 content",
+      "kind": "image",
+      "parent": "B2 mask",
+      "center": [
+        580,
+        294
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "B3 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        840,
+        294
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100002,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        0,
+        16
+      ]
+    },
+    {
+      "id": "B3 content",
+      "kind": "image",
+      "parent": "B3 mask",
+      "center": [
+        840,
+        294
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "B4 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1100,
+        294
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100002,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        8,
+        8
+      ]
+    },
+    {
+      "id": "B4 content",
+      "kind": "image",
+      "parent": "B4 mask",
+      "center": [
+        1100,
+        294
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "B5 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1360,
+        294
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100002,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "B5 content",
+      "kind": "image",
+      "parent": "B5 mask",
+      "center": [
+        1360,
+        294
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "C background",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        800,
+        412
+      ],
+      "size": [
+        1528,
+        114
+      ],
+      "color": "#1a2b3d",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "C label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        142,
+        397
+      ],
+      "size": [
+        196,
+        38
+      ],
+      "text": "C  TRIANGLE",
+      "fontSize": 18,
+      "minimumFontSize": 12,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "C asset",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        142,
+        430
+      ],
+      "size": [
+        190,
+        34
+      ],
+      "text": "100003",
+      "fontSize": 14,
+      "minimumFontSize": 9,
+      "color": "#9cb2ca",
+      "alphaByte": 255
+    },
+    {
+      "id": "C1 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        320,
+        412
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100003,
+      "mask": true,
+      "enableSoftEdge": false,
+      "feather": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "C1 content",
+      "kind": "image",
+      "parent": "C1 mask",
+      "center": [
+        320,
+        412
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "C2 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        580,
+        412
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100003,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        16,
+        0
+      ]
+    },
+    {
+      "id": "C2 content",
+      "kind": "image",
+      "parent": "C2 mask",
+      "center": [
+        580,
+        412
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "C3 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        840,
+        412
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100003,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        0,
+        16
+      ]
+    },
+    {
+      "id": "C3 content",
+      "kind": "image",
+      "parent": "C3 mask",
+      "center": [
+        840,
+        412
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "C4 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1100,
+        412
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100003,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        8,
+        8
+      ]
+    },
+    {
+      "id": "C4 content",
+      "kind": "image",
+      "parent": "C4 mask",
+      "center": [
+        1100,
+        412
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "C5 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1360,
+        412
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100003,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "C5 content",
+      "kind": "image",
+      "parent": "C5 mask",
+      "center": [
+        1360,
+        412
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "D background",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        800,
+        530
+      ],
+      "size": [
+        1528,
+        114
+      ],
+      "color": "#1a2b3d",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "D label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        142,
+        515
+      ],
+      "size": [
+        196,
+        38
+      ],
+      "text": "D  4-POINT STAR",
+      "fontSize": 18,
+      "minimumFontSize": 12,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "D asset",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        142,
+        548
+      ],
+      "size": [
+        190,
+        34
+      ],
+      "text": "100004",
+      "fontSize": 14,
+      "minimumFontSize": 9,
+      "color": "#9cb2ca",
+      "alphaByte": 255
+    },
+    {
+      "id": "D1 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        320,
+        530
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100004,
+      "mask": true,
+      "enableSoftEdge": false,
+      "feather": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "D1 content",
+      "kind": "image",
+      "parent": "D1 mask",
+      "center": [
+        320,
+        530
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "D2 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        580,
+        530
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100004,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        16,
+        0
+      ]
+    },
+    {
+      "id": "D2 content",
+      "kind": "image",
+      "parent": "D2 mask",
+      "center": [
+        580,
+        530
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "D3 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        840,
+        530
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100004,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        0,
+        16
+      ]
+    },
+    {
+      "id": "D3 content",
+      "kind": "image",
+      "parent": "D3 mask",
+      "center": [
+        840,
+        530
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "D4 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1100,
+        530
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100004,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        8,
+        8
+      ]
+    },
+    {
+      "id": "D4 content",
+      "kind": "image",
+      "parent": "D4 mask",
+      "center": [
+        1100,
+        530
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "D5 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1360,
+        530
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100004,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "D5 content",
+      "kind": "image",
+      "parent": "D5 mask",
+      "center": [
+        1360,
+        530
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "E background",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        800,
+        648
+      ],
+      "size": [
+        1528,
+        114
+      ],
+      "color": "#1a2b3d",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "E label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        142,
+        633
+      ],
+      "size": [
+        196,
+        38
+      ],
+      "text": "E  5-POINT STAR",
+      "fontSize": 18,
+      "minimumFontSize": 12,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "E asset",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        142,
+        666
+      ],
+      "size": [
+        190,
+        34
+      ],
+      "text": "100005",
+      "fontSize": 14,
+      "minimumFontSize": 9,
+      "color": "#9cb2ca",
+      "alphaByte": 255
+    },
+    {
+      "id": "E1 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        320,
+        648
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100005,
+      "mask": true,
+      "enableSoftEdge": false,
+      "feather": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "E1 content",
+      "kind": "image",
+      "parent": "E1 mask",
+      "center": [
+        320,
+        648
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "E2 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        580,
+        648
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100005,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        16,
+        0
+      ]
+    },
+    {
+      "id": "E2 content",
+      "kind": "image",
+      "parent": "E2 mask",
+      "center": [
+        580,
+        648
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "E3 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        840,
+        648
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100005,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        0,
+        16
+      ]
+    },
+    {
+      "id": "E3 content",
+      "kind": "image",
+      "parent": "E3 mask",
+      "center": [
+        840,
+        648
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "E4 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1100,
+        648
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100005,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        8,
+        8
+      ]
+    },
+    {
+      "id": "E4 content",
+      "kind": "image",
+      "parent": "E4 mask",
+      "center": [
+        1100,
+        648
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "E5 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1360,
+        648
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100005,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "E5 content",
+      "kind": "image",
+      "parent": "E5 mask",
+      "center": [
+        1360,
+        648
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "F background",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        800,
+        766
+      ],
+      "size": [
+        1528,
+        114
+      ],
+      "color": "#1a2b3d",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "F label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        142,
+        751
+      ],
+      "size": [
+        196,
+        38
+      ],
+      "text": "F  RING",
+      "fontSize": 18,
+      "minimumFontSize": 12,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "F asset",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        142,
+        784
+      ],
+      "size": [
+        190,
+        34
+      ],
+      "text": "100006",
+      "fontSize": 14,
+      "minimumFontSize": 9,
+      "color": "#9cb2ca",
+      "alphaByte": 255
+    },
+    {
+      "id": "F1 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        320,
+        766
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100006,
+      "mask": true,
+      "enableSoftEdge": false,
+      "feather": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "F1 content",
+      "kind": "image",
+      "parent": "F1 mask",
+      "center": [
+        320,
+        766
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "F2 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        580,
+        766
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100006,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        16,
+        0
+      ]
+    },
+    {
+      "id": "F2 content",
+      "kind": "image",
+      "parent": "F2 mask",
+      "center": [
+        580,
+        766
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "F3 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        840,
+        766
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100006,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        0,
+        16
+      ]
+    },
+    {
+      "id": "F3 content",
+      "kind": "image",
+      "parent": "F3 mask",
+      "center": [
+        840,
+        766
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "F4 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1100,
+        766
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100006,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        8,
+        8
+      ]
+    },
+    {
+      "id": "F4 content",
+      "kind": "image",
+      "parent": "F4 mask",
+      "center": [
+        1100,
+        766
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "F5 mask",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1360,
+        766
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100006,
+      "mask": true,
+      "enableSoftEdge": true,
+      "feather": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "F5 content",
+      "kind": "image",
+      "parent": "F5 mask",
+      "center": [
+        1360,
+        766
+      ],
+      "size": [
+        152,
+        152
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha background",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        800,
+        855
+      ],
+      "size": [
+        1528,
+        58
+      ],
+      "color": "#1a2b3d",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        142,
+        850
+      ],
+      "size": [
+        190,
+        36
+      ],
+      "text": "ALPHA / 255",
+      "fontSize": 16,
+      "minimumFontSize": 10,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Alpha 0 swatch",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        305,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "color": "#ffffff",
+      "alphaByte": 0,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha 0 label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        305,
+        871
+      ],
+      "size": [
+        72,
+        32
+      ],
+      "text": "0",
+      "fontSize": 12,
+      "minimumFontSize": 9,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Alpha 8 swatch",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        395,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "color": "#ffffff",
+      "alphaByte": 8,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha 8 label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        395,
+        871
+      ],
+      "size": [
+        72,
+        32
+      ],
+      "text": "8",
+      "fontSize": 12,
+      "minimumFontSize": 9,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Alpha 16 swatch",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        485,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "color": "#ffffff",
+      "alphaByte": 16,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha 16 label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        485,
+        871
+      ],
+      "size": [
+        72,
+        32
+      ],
+      "text": "16",
+      "fontSize": 12,
+      "minimumFontSize": 9,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Alpha 32 swatch",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        575,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "color": "#ffffff",
+      "alphaByte": 32,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha 32 label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        575,
+        871
+      ],
+      "size": [
+        72,
+        32
+      ],
+      "text": "32",
+      "fontSize": 12,
+      "minimumFontSize": 9,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Alpha 64 swatch",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        665,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "color": "#ffffff",
+      "alphaByte": 64,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha 64 label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        665,
+        871
+      ],
+      "size": [
+        72,
+        32
+      ],
+      "text": "64",
+      "fontSize": 12,
+      "minimumFontSize": 9,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Alpha 96 swatch",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        755,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "color": "#ffffff",
+      "alphaByte": 96,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha 96 label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        755,
+        871
+      ],
+      "size": [
+        72,
+        32
+      ],
+      "text": "96",
+      "fontSize": 12,
+      "minimumFontSize": 9,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Alpha 128 swatch",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        845,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "color": "#ffffff",
+      "alphaByte": 128,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha 128 label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        845,
+        871
+      ],
+      "size": [
+        72,
+        32
+      ],
+      "text": "128",
+      "fontSize": 12,
+      "minimumFontSize": 9,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Alpha 160 swatch",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        935,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "color": "#ffffff",
+      "alphaByte": 160,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha 160 label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        935,
+        871
+      ],
+      "size": [
+        72,
+        32
+      ],
+      "text": "160",
+      "fontSize": 12,
+      "minimumFontSize": 9,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Alpha 192 swatch",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1025,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "color": "#ffffff",
+      "alphaByte": 192,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha 192 label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1025,
+        871
+      ],
+      "size": [
+        72,
+        32
+      ],
+      "text": "192",
+      "fontSize": 12,
+      "minimumFontSize": 9,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Alpha 224 swatch",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1115,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "color": "#ffffff",
+      "alphaByte": 224,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha 224 label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1115,
+        871
+      ],
+      "size": [
+        72,
+        32
+      ],
+      "text": "224",
+      "fontSize": 12,
+      "minimumFontSize": 9,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Alpha 240 swatch",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1205,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "color": "#ffffff",
+      "alphaByte": 240,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha 240 label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1205,
+        871
+      ],
+      "size": [
+        72,
+        32
+      ],
+      "text": "240",
+      "fontSize": 12,
+      "minimumFontSize": 9,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Alpha 248 swatch",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1295,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "color": "#ffffff",
+      "alphaByte": 248,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha 248 label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1295,
+        871
+      ],
+      "size": [
+        72,
+        32
+      ],
+      "text": "248",
+      "fontSize": 12,
+      "minimumFontSize": 9,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Alpha 255 swatch",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1385,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Alpha 255 label",
+      "kind": "text",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1385,
+        871
+      ],
+      "size": [
+        72,
+        32
+      ],
+      "text": "255",
+      "fontSize": 12,
+      "minimumFontSize": 9,
+      "color": "#edf3fb",
+      "alphaByte": 255
+    },
+    {
+      "id": "Fiducial TL 24",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        22,
+        22
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Fiducial TL 16",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        22,
+        22
+      ],
+      "size": [
+        16,
+        16
+      ],
+      "color": "#000000",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Fiducial TL 8",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        22,
+        22
+      ],
+      "size": [
+        8,
+        8
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Fiducial TR 24",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1578,
+        22
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Fiducial TR 16",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1578,
+        22
+      ],
+      "size": [
+        16,
+        16
+      ],
+      "color": "#000000",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Fiducial TR 8",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1578,
+        22
+      ],
+      "size": [
+        8,
+        8
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Fiducial BL 24",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        22,
+        878
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Fiducial BL 16",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        22,
+        878
+      ],
+      "size": [
+        16,
+        16
+      ],
+      "color": "#000000",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Fiducial BL 8",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        22,
+        878
+      ],
+      "size": [
+        8,
+        8
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Fiducial BR 24",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1578,
+        878
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Fiducial BR 16",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1578,
+        878
+      ],
+      "size": [
+        16,
+        16
+      ],
+      "color": "#000000",
+      "alphaByte": 255,
+      "asset": 100001
+    },
+    {
+      "id": "Fiducial BR 8",
+      "kind": "image",
+      "parent": "FEATHER-02 图形羽化对照",
+      "center": [
+        1578,
+        878
+      ],
+      "size": [
+        8,
+        8
+      ],
+      "color": "#ffffff",
+      "alphaByte": 255,
+      "asset": 100001
+    }
+  ],
+  "samples": [
+    {
+      "id": "A1",
+      "row": "A",
+      "column": "1",
+      "asset": 100001,
+      "shape": "RECTANGLE",
+      "center": [
+        320,
+        176
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        264,
+        120,
+        376,
+        232
+      ],
+      "enabled": false,
+      "feather": [
+        0,
+        0
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "A1 mask",
+      "content": "A1 content"
+    },
+    {
+      "id": "A2",
+      "row": "A",
+      "column": "2",
+      "asset": 100001,
+      "shape": "RECTANGLE",
+      "center": [
+        580,
+        176
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        524,
+        120,
+        636,
+        232
+      ],
+      "enabled": true,
+      "feather": [
+        16,
+        0
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "A2 mask",
+      "content": "A2 content"
+    },
+    {
+      "id": "A3",
+      "row": "A",
+      "column": "3",
+      "asset": 100001,
+      "shape": "RECTANGLE",
+      "center": [
+        840,
+        176
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        784,
+        120,
+        896,
+        232
+      ],
+      "enabled": true,
+      "feather": [
+        0,
+        16
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "A3 mask",
+      "content": "A3 content"
+    },
+    {
+      "id": "A4",
+      "row": "A",
+      "column": "4",
+      "asset": 100001,
+      "shape": "RECTANGLE",
+      "center": [
+        1100,
+        176
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        1044,
+        120,
+        1156,
+        232
+      ],
+      "enabled": true,
+      "feather": [
+        8,
+        8
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "A4 mask",
+      "content": "A4 content"
+    },
+    {
+      "id": "A5",
+      "row": "A",
+      "column": "5",
+      "asset": 100001,
+      "shape": "RECTANGLE",
+      "center": [
+        1360,
+        176
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        1304,
+        120,
+        1416,
+        232
+      ],
+      "enabled": true,
+      "feather": [
+        16,
+        16
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "A5 mask",
+      "content": "A5 content"
+    },
+    {
+      "id": "B1",
+      "row": "B",
+      "column": "1",
+      "asset": 100002,
+      "shape": "CIRCLE",
+      "center": [
+        320,
+        294
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        264,
+        238,
+        376,
+        350
+      ],
+      "enabled": false,
+      "feather": [
+        0,
+        0
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "B1 mask",
+      "content": "B1 content"
+    },
+    {
+      "id": "B2",
+      "row": "B",
+      "column": "2",
+      "asset": 100002,
+      "shape": "CIRCLE",
+      "center": [
+        580,
+        294
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        524,
+        238,
+        636,
+        350
+      ],
+      "enabled": true,
+      "feather": [
+        16,
+        0
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "B2 mask",
+      "content": "B2 content"
+    },
+    {
+      "id": "B3",
+      "row": "B",
+      "column": "3",
+      "asset": 100002,
+      "shape": "CIRCLE",
+      "center": [
+        840,
+        294
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        784,
+        238,
+        896,
+        350
+      ],
+      "enabled": true,
+      "feather": [
+        0,
+        16
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "B3 mask",
+      "content": "B3 content"
+    },
+    {
+      "id": "B4",
+      "row": "B",
+      "column": "4",
+      "asset": 100002,
+      "shape": "CIRCLE",
+      "center": [
+        1100,
+        294
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        1044,
+        238,
+        1156,
+        350
+      ],
+      "enabled": true,
+      "feather": [
+        8,
+        8
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "B4 mask",
+      "content": "B4 content"
+    },
+    {
+      "id": "B5",
+      "row": "B",
+      "column": "5",
+      "asset": 100002,
+      "shape": "CIRCLE",
+      "center": [
+        1360,
+        294
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        1304,
+        238,
+        1416,
+        350
+      ],
+      "enabled": true,
+      "feather": [
+        16,
+        16
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "B5 mask",
+      "content": "B5 content"
+    },
+    {
+      "id": "C1",
+      "row": "C",
+      "column": "1",
+      "asset": 100003,
+      "shape": "TRIANGLE",
+      "center": [
+        320,
+        412
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        264,
+        356,
+        376,
+        468
+      ],
+      "enabled": false,
+      "feather": [
+        0,
+        0
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "C1 mask",
+      "content": "C1 content"
+    },
+    {
+      "id": "C2",
+      "row": "C",
+      "column": "2",
+      "asset": 100003,
+      "shape": "TRIANGLE",
+      "center": [
+        580,
+        412
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        524,
+        356,
+        636,
+        468
+      ],
+      "enabled": true,
+      "feather": [
+        16,
+        0
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "C2 mask",
+      "content": "C2 content"
+    },
+    {
+      "id": "C3",
+      "row": "C",
+      "column": "3",
+      "asset": 100003,
+      "shape": "TRIANGLE",
+      "center": [
+        840,
+        412
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        784,
+        356,
+        896,
+        468
+      ],
+      "enabled": true,
+      "feather": [
+        0,
+        16
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "C3 mask",
+      "content": "C3 content"
+    },
+    {
+      "id": "C4",
+      "row": "C",
+      "column": "4",
+      "asset": 100003,
+      "shape": "TRIANGLE",
+      "center": [
+        1100,
+        412
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        1044,
+        356,
+        1156,
+        468
+      ],
+      "enabled": true,
+      "feather": [
+        8,
+        8
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "C4 mask",
+      "content": "C4 content"
+    },
+    {
+      "id": "C5",
+      "row": "C",
+      "column": "5",
+      "asset": 100003,
+      "shape": "TRIANGLE",
+      "center": [
+        1360,
+        412
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        1304,
+        356,
+        1416,
+        468
+      ],
+      "enabled": true,
+      "feather": [
+        16,
+        16
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "C5 mask",
+      "content": "C5 content"
+    },
+    {
+      "id": "D1",
+      "row": "D",
+      "column": "1",
+      "asset": 100004,
+      "shape": "4-POINT STAR",
+      "center": [
+        320,
+        530
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        264,
+        474,
+        376,
+        586
+      ],
+      "enabled": false,
+      "feather": [
+        0,
+        0
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "D1 mask",
+      "content": "D1 content"
+    },
+    {
+      "id": "D2",
+      "row": "D",
+      "column": "2",
+      "asset": 100004,
+      "shape": "4-POINT STAR",
+      "center": [
+        580,
+        530
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        524,
+        474,
+        636,
+        586
+      ],
+      "enabled": true,
+      "feather": [
+        16,
+        0
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "D2 mask",
+      "content": "D2 content"
+    },
+    {
+      "id": "D3",
+      "row": "D",
+      "column": "3",
+      "asset": 100004,
+      "shape": "4-POINT STAR",
+      "center": [
+        840,
+        530
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        784,
+        474,
+        896,
+        586
+      ],
+      "enabled": true,
+      "feather": [
+        0,
+        16
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "D3 mask",
+      "content": "D3 content"
+    },
+    {
+      "id": "D4",
+      "row": "D",
+      "column": "4",
+      "asset": 100004,
+      "shape": "4-POINT STAR",
+      "center": [
+        1100,
+        530
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        1044,
+        474,
+        1156,
+        586
+      ],
+      "enabled": true,
+      "feather": [
+        8,
+        8
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "D4 mask",
+      "content": "D4 content"
+    },
+    {
+      "id": "D5",
+      "row": "D",
+      "column": "5",
+      "asset": 100004,
+      "shape": "4-POINT STAR",
+      "center": [
+        1360,
+        530
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        1304,
+        474,
+        1416,
+        586
+      ],
+      "enabled": true,
+      "feather": [
+        16,
+        16
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "D5 mask",
+      "content": "D5 content"
+    },
+    {
+      "id": "E1",
+      "row": "E",
+      "column": "1",
+      "asset": 100005,
+      "shape": "5-POINT STAR",
+      "center": [
+        320,
+        648
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        264,
+        592,
+        376,
+        704
+      ],
+      "enabled": false,
+      "feather": [
+        0,
+        0
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "E1 mask",
+      "content": "E1 content"
+    },
+    {
+      "id": "E2",
+      "row": "E",
+      "column": "2",
+      "asset": 100005,
+      "shape": "5-POINT STAR",
+      "center": [
+        580,
+        648
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        524,
+        592,
+        636,
+        704
+      ],
+      "enabled": true,
+      "feather": [
+        16,
+        0
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "E2 mask",
+      "content": "E2 content"
+    },
+    {
+      "id": "E3",
+      "row": "E",
+      "column": "3",
+      "asset": 100005,
+      "shape": "5-POINT STAR",
+      "center": [
+        840,
+        648
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        784,
+        592,
+        896,
+        704
+      ],
+      "enabled": true,
+      "feather": [
+        0,
+        16
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "E3 mask",
+      "content": "E3 content"
+    },
+    {
+      "id": "E4",
+      "row": "E",
+      "column": "4",
+      "asset": 100005,
+      "shape": "5-POINT STAR",
+      "center": [
+        1100,
+        648
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        1044,
+        592,
+        1156,
+        704
+      ],
+      "enabled": true,
+      "feather": [
+        8,
+        8
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "E4 mask",
+      "content": "E4 content"
+    },
+    {
+      "id": "E5",
+      "row": "E",
+      "column": "5",
+      "asset": 100005,
+      "shape": "5-POINT STAR",
+      "center": [
+        1360,
+        648
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        1304,
+        592,
+        1416,
+        704
+      ],
+      "enabled": true,
+      "feather": [
+        16,
+        16
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "E5 mask",
+      "content": "E5 content"
+    },
+    {
+      "id": "F1",
+      "row": "F",
+      "column": "1",
+      "asset": 100006,
+      "shape": "RING",
+      "center": [
+        320,
+        766
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        264,
+        710,
+        376,
+        822
+      ],
+      "enabled": false,
+      "feather": [
+        0,
+        0
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "F1 mask",
+      "content": "F1 content"
+    },
+    {
+      "id": "F2",
+      "row": "F",
+      "column": "2",
+      "asset": 100006,
+      "shape": "RING",
+      "center": [
+        580,
+        766
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        524,
+        710,
+        636,
+        822
+      ],
+      "enabled": true,
+      "feather": [
+        16,
+        0
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "F2 mask",
+      "content": "F2 content"
+    },
+    {
+      "id": "F3",
+      "row": "F",
+      "column": "3",
+      "asset": 100006,
+      "shape": "RING",
+      "center": [
+        840,
+        766
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        784,
+        710,
+        896,
+        822
+      ],
+      "enabled": true,
+      "feather": [
+        0,
+        16
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "F3 mask",
+      "content": "F3 content"
+    },
+    {
+      "id": "F4",
+      "row": "F",
+      "column": "4",
+      "asset": 100006,
+      "shape": "RING",
+      "center": [
+        1100,
+        766
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        1044,
+        710,
+        1156,
+        822
+      ],
+      "enabled": true,
+      "feather": [
+        8,
+        8
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "F4 mask",
+      "content": "F4 content"
+    },
+    {
+      "id": "F5",
+      "row": "F",
+      "column": "5",
+      "asset": 100006,
+      "shape": "RING",
+      "center": [
+        1360,
+        766
+      ],
+      "size": [
+        112,
+        112
+      ],
+      "bounds": [
+        1304,
+        710,
+        1416,
+        822
+      ],
+      "enabled": true,
+      "feather": [
+        16,
+        16
+      ],
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "mask": "F5 mask",
+      "content": "F5 content"
+    }
+  ],
+  "calibrations": [
+    {
+      "id": "A000",
+      "center": [
+        305,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "alphaByte": 0,
+      "alpha": 0.0,
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "node": "Alpha 0 swatch"
+    },
+    {
+      "id": "A008",
+      "center": [
+        395,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "alphaByte": 8,
+      "alpha": 0.03137254901960784,
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "node": "Alpha 8 swatch"
+    },
+    {
+      "id": "A016",
+      "center": [
+        485,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "alphaByte": 16,
+      "alpha": 0.06274509803921569,
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "node": "Alpha 16 swatch"
+    },
+    {
+      "id": "A032",
+      "center": [
+        575,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "alphaByte": 32,
+      "alpha": 0.12549019607843137,
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "node": "Alpha 32 swatch"
+    },
+    {
+      "id": "A064",
+      "center": [
+        665,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "alphaByte": 64,
+      "alpha": 0.25098039215686274,
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "node": "Alpha 64 swatch"
+    },
+    {
+      "id": "A096",
+      "center": [
+        755,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "alphaByte": 96,
+      "alpha": 0.3764705882352941,
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "node": "Alpha 96 swatch"
+    },
+    {
+      "id": "A128",
+      "center": [
+        845,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "alphaByte": 128,
+      "alpha": 0.5019607843137255,
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "node": "Alpha 128 swatch"
+    },
+    {
+      "id": "A160",
+      "center": [
+        935,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "alphaByte": 160,
+      "alpha": 0.6274509803921569,
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "node": "Alpha 160 swatch"
+    },
+    {
+      "id": "A192",
+      "center": [
+        1025,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "alphaByte": 192,
+      "alpha": 0.7529411764705882,
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "node": "Alpha 192 swatch"
+    },
+    {
+      "id": "A224",
+      "center": [
+        1115,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "alphaByte": 224,
+      "alpha": 0.8784313725490196,
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "node": "Alpha 224 swatch"
+    },
+    {
+      "id": "A240",
+      "center": [
+        1205,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "alphaByte": 240,
+      "alpha": 0.9411764705882353,
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "node": "Alpha 240 swatch"
+    },
+    {
+      "id": "A248",
+      "center": [
+        1295,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "alphaByte": 248,
+      "alpha": 0.9725490196078431,
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "node": "Alpha 248 swatch"
+    },
+    {
+      "id": "A255",
+      "center": [
+        1385,
+        848
+      ],
+      "size": [
+        64,
+        18
+      ],
+      "alphaByte": 255,
+      "alpha": 1.0,
+      "background": "#1a2b3d",
+      "foreground": "#ffffff",
+      "node": "Alpha 255 swatch"
+    }
+  ],
+  "fiducials": [
+    {
+      "id": "TL",
+      "center": [
+        22,
+        22
+      ],
+      "sizes": [
+        24,
+        16,
+        8
+      ]
+    },
+    {
+      "id": "TR",
+      "center": [
+        1578,
+        22
+      ],
+      "sizes": [
+        24,
+        16,
+        8
+      ]
+    },
+    {
+      "id": "BL",
+      "center": [
+        22,
+        878
+      ],
+      "sizes": [
+        24,
+        16,
+        8
+      ]
+    },
+    {
+      "id": "BR",
+      "center": [
+        1578,
+        878
+      ],
+      "sizes": [
+        24,
+        16,
+        8
+      ]
+    }
+  ],
+  "columns": [
+    {
+      "id": "1",
+      "label": "1  HARD / OFF",
+      "enabled": false,
+      "feather": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "2",
+      "label": "2  X=16  Y=0",
+      "enabled": true,
+      "feather": [
+        16,
+        0
+      ]
+    },
+    {
+      "id": "3",
+      "label": "3  X=0  Y=16",
+      "enabled": true,
+      "feather": [
+        0,
+        16
+      ]
+    },
+    {
+      "id": "4",
+      "label": "4  X=8  Y=8",
+      "enabled": true,
+      "feather": [
+        8,
+        8
+      ]
+    },
+    {
+      "id": "5",
+      "label": "5  X=16  Y=16",
+      "enabled": true,
+      "feather": [
+        16,
+        16
+      ]
+    }
+  ],
+  "fixed": {
+    "maskSize": [
+      112,
+      112
+    ],
+    "contentSize": [
+      152,
+      152
+    ],
+    "imageType": "Basic",
+    "mode": "Pixel",
+    "ranges": [
+      85,
+      85
+    ],
+    "maskAlpha": 0,
+    "contentAlpha": 255,
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "fillEnabled": false,
+    "reverse": false
+  },
+  "capture": {
+    "format": "original lossless PNG",
+    "count": 1,
+    "keep": [
+      "root scale 1",
+      "all four fiducials",
+      "full board",
+      "same editor view as prior PNG if available"
+    ],
+    "preferredEditorZoomPercent": 90
+  },
+  "previewStatus": "location diagram shows only hard geometric proxies; simulator preview is separate",
+  "deviceStatus": "pending"
+}

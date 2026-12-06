@@ -1,0 +1,37 @@
+{
+  "id": "FEATHER-01",
+  "date": "2026-12-06",
+  "filename": "feather-calibration.gia",
+  "sha256": "adc8d88ac20a2ca60fc6048d5dab0fab5d6ea03994c99964b8cf0ffa70b9de7e",
+  "controls": 220,
+  "masks": 21,
+  "alphaSwatches": 26,
+  "textControls": 49,
+  "explicitZeroAxes": 24,
+  "allFourPlatformLayouts": true,
+  "independentWireRoundtrip": true,
+  "sourceParametersMatch": true,
+  "simulatorImportParametersMatch": true,
+  "scripts": 0,
+  "simulatorPreview": {
+    "filename": "simulator-fixed.png",
+    "sha256": "3245cc84d850701c8afc8b5e869b148672fa5e2e9b0729792cb75783322c1db4",
+    "pixelChecks": 93,
+    "maxChannelError": 0
+  },
+  "ugcTool": {
+    "commit": "7bdf307c5254b6944210c814fbdb70d29407d7b0",
+    "dirty": false,
+    "importerSha256": "77b809c11e97953284c10fb16688ee6d434fdd4e044c70b364feb3bb5f38aecb",
+    "warnings": []
+  },
+  "simulator": {
+    "commit": "117d350d95a85ef8611285bf8e954102727938d4",
+    "dirty": true,
+    "warnings": [
+      "GIA 导入为已验证 UI 字段的语义导入；未知 protobuf 字段不会进入 Authoring JSON。"
+    ]
+  },
+  "evidence": "local structural/import/render checks only",
+  "deviceStatus": "pending"
+}

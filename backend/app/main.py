@@ -562,6 +562,7 @@ def export_container_node(request: ExportRequest) -> Response:
     """导出客户端「容器节点」控件模板 GIA，不是服务端「客户端控件容器」。"""
     scene = normalize_scene(request.scene)
     require_supported_draw_format(scene, "客户端容器节点 GIA", allow_fill=True, allow_mask=True)
+    scene, _ = resolve_scene_image_types(scene)
     try:
         gia_bytes = client_ui_export.build_container_node_gia(scene.model_dump(), request.giaGroupName)
     except ValueError as exc:
