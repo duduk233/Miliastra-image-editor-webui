@@ -29,14 +29,13 @@ export function previewMaskSupported(mask?: Partial<LuaMask> | null, asset?: Mas
   return luaMaskActive(mask) && (!needsMaskImage || isBasicMask(mask?.imageId ?? 100001) || Boolean(asset));
 }
 
-/** Preview policy only: Percentage range is the full-opacity central span.
- * 85 means 85% opaque with a 7.5% linear fade at each edge. Range clipping is
- * preview-only; saved values and generated Lua remain unchanged.
+/** Percentage specifies the ramp width at each edge, relative to the full axis.
+ * Clamp only for preview so saved and exported parameters keep their values.
  */
 export function previewFeatherWidths(mask: LuaMask, width: number, height: number, parentScale?: MaskParentScale) {
   if (!mask.enableSoftEdge) return { x: 0, y: 0 };
   if (mask.softEdgeMode === "Percentage") {
-    const edge = (size: number, range: number) => Math.max(0, size) * (1 - Math.max(0, Math.min(100, range)) / 100) / 2;
+    const edge = (size: number, range: number) => Math.max(0, size) * Math.max(0, Math.min(100, range)) / 100;
     return { x: edge(width, mask.horizontalSoftRange), y: edge(height, mask.verticalSoftRange) };
   }
   // TORDER-01 row 4: parent scale changes the rectangle, not the Pixel fade width.
@@ -47,11 +46,9 @@ export function previewFeatherWidths(mask: LuaMask, width: number, height: numbe
 function featherAxisCoverage(distance: number, span: number, mode: LuaMask["softEdgeMode"]) {
   if (distance <= 0) return 0;
   if (!(span > 0)) return 1;
-  if (mode !== "Pixel") return Math.min(1, distance / span);
-  // FEATHER-01 original PNG (native editor, 90%): a shorter smooth ramp fits
-  // both axes and black/white edges. 0.83 is a preview calibration, not a
-  // native parameter conversion; keep saved and exported widths unchanged.
-  const t = Math.min(1, distance / (span * .83));
+  // FEATHER-01's 0.83 display calibration applies to Pixel only.
+  const width = mode === "Pixel" ? span * .83 : span;
+  const t = Math.min(1, distance / width);
   return t * t * (3 - 2 * t);
 }
 
@@ -61,49 +58,30 @@ function coverage(x: number, y: number, mask: LuaMask, width: number, height: nu
   return featherAxisCoverage(dx, feather.x, mask.softEdgeMode) * featherAxisCoverage(dy, feather.y, mask.softEdgeMode);
 }
 
-/** TORDER-01 rectangular Pixel corners support multiplying the two axis fades.
- * FEATHER-01 supplies the smooth Pixel preview; Percentage stays approximate. */
+/** TORDER-01 supports multiplying the two axis fades for Pixel.
+ * Percentage uses the same composition as a preview policy. */
 export function previewCoverage(x: number, y: number, mask: LuaMask, width: number, height: number, parentScale?: MaskParentScale) {
   return coverage(x, y, mask, width, height, previewFeatherWidths(mask, width, height, parentScale));
 }
 
-/** FEATHER-02: Pixel feather multiplies the original contour alpha by fades
+/** Multiply the original contour alpha by fades
  * from the control rectangle, not from sloped edges or holes. Padding is only
  * for raster sampling and must not increase the distance from that rectangle.
- * Percentage retains the earlier scanline approximation; it was not probed.
  */
 export function featherMaskAlpha(alpha: Uint8ClampedArray, width: number, height: number, featherX: number, featherY: number,
   mode: LuaMask["softEdgeMode"] = "Pixel", padding = 0) {
   if (!(featherX > 0 || featherY > 0)) return alpha.slice();
-  if (mode === "Pixel") {
-    const result = new Uint8ClampedArray(alpha.length);
-    const horizontal = Float64Array.from({ length: width }, (_, x) =>
-      featherAxisCoverage(Math.min(x + .5 - padding, width - padding - x - .5), featherX, mode));
-    for (let y = 0; y < height; y++) {
-      const vertical = featherAxisCoverage(Math.min(y + .5 - padding, height - padding - y - .5), featherY, mode);
-      for (let x = 0; x < width; x++) {
-        const i = y * width + x;
-        result[i] = Math.round(alpha[i] * horizontal[x] * vertical);
-      }
+  const result = new Uint8ClampedArray(alpha.length);
+  const horizontal = Float64Array.from({ length: width }, (_, x) =>
+    featherAxisCoverage(Math.min(x + .5 - padding, width - padding - x - .5), featherX, mode));
+  for (let y = 0; y < height; y++) {
+    const vertical = featherAxisCoverage(Math.min(y + .5 - padding, height - padding - y - .5), featherY, mode);
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      result[i] = Math.round(alpha[i] * horizontal[x] * vertical);
     }
-    return result;
   }
-  const result = new Float32Array(alpha.length);
-  for (let i = 0; i < alpha.length; i++) result[i] = alpha[i] / 255;
-  const scan = (horizontal: boolean, feather: number) => {
-    if (!(feather > 0)) return;
-    const length = horizontal ? width : height, lines = horizontal ? height : width;
-    for (let line = 0; line < lines; line++) for (const direction of [1, -1]) {
-      let distance = 0;
-      for (let pos = direction > 0 ? 0 : length - 1; pos >= 0 && pos < length; pos += direction) {
-        const i = horizontal ? line * width + pos : pos * width + line;
-        distance = alpha[i] === 0 ? 0 : distance + 1;
-        result[i] = Math.min(result[i], Math.max(0, distance - .5) / feather);
-      }
-    }
-  };
-  scan(true, featherX); scan(false, featherY);
-  return Uint8ClampedArray.from(result, value => Math.round(value * 255));
+  return result;
 }
 
 /** Progress-fill coverage in centered, Y-down content coordinates.

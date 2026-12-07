@@ -158,7 +158,7 @@ test('FEATHER-02 Pixel raster matches observed rectangle fades through all six h
   assert.ok(Math.sqrt(squared / count) < .015);
 });
 
-test('Pixel feather preserves holes and sloped edges inside the opaque rectangle span', () => {
+test('both feather modes preserve holes and partially transparent pixels inside the rectangle', () => {
   const alpha = new Uint8ClampedArray(20 * 20).fill(255);
   for (let y = 7; y < 13; y++) alpha.fill(0, y * 20 + 7, y * 20 + 13);
   alpha[10 * 20 + 1] = 128;
@@ -168,7 +168,9 @@ test('Pixel feather preserves holes and sloped edges inside the opaque rectangle
   assert.equal(pixel[6 * 20 + 10], 255, 'same rule along the other axis');
   assert.equal(pixel[10 * 20 + 1], 55, 'source alpha multiplies the rectangle fade');
   const percentage = featherMaskAlpha(alpha, 20, 20, 4, 4, 'Percentage');
-  assert.equal(percentage[10 * 20 + 6], 32, 'switching modes retains the previous Percentage policy');
+  assert.equal(percentage[10 * 20 + 10], 0);
+  assert.equal(percentage[10 * 20 + 6], 255, 'the hole boundary does not start a new fade');
+  assert.equal(percentage[10 * 20 + 1], 41, 'source alpha multiplies the full Percentage ramp');
   assert.deepEqual(featherMaskAlpha(alpha, 20, 20, 0, 0, 'Pixel'), alpha);
   assert.equal(alpha[10 * 20 + 6], 255, 'source is not mutated');
 });
@@ -199,7 +201,7 @@ test('reversed mask preview clips to the offset mask rectangle', t => {
   assertEmpty(0, { width: 0 }, 'a zero-width mask reveals nothing');
   assertEmpty(0, { height: 0 }, 'a zero-height mask reveals nothing');
 
-  const preview = createMaskPreview({ ...element, rotation: 45 }, {
+  let preview = createMaskPreview({ ...element, rotation: 45 }, {
     ...mask, offsetX: 10, offsetY: -5, enableSoftEdge: true, softEdgeWidthX: 10
   });
   assert.ok(preview);
@@ -212,36 +214,41 @@ test('reversed mask preview clips to the offset mask rectangle', t => {
   assert.equal(alphaAt(10, -5), 0, 'the fully covered center is hidden');
   const featherAlpha = alphaAt(-5, -5);
   assert.ok(featherAlpha > 0 && featherAlpha < 255, 'the feathered edge keeps partial alpha inside the rectangle');
+
+  preview = createMaskPreview(element, { ...mask, enableSoftEdge: true, softEdgeMode: 'Percentage',
+    horizontalSoftRange: 100, verticalSoftRange: 0 });
+  assert.ok(preview);
+  assert.equal(alphaAt(0, 0), 130, 'reversed 100% horizontal fade keeps approximately half the center alpha');
+  assert.equal(alphaAt(21, 0), 0, 'the soft reverse mask is still bounded by the rectangle');
 });
 
-test('Percentage preview uses separate horizontal/vertical opaque spans and scales with mask size', () => {
+test('Percentage preview uses the full axis size and separate smooth horizontal and vertical fades', () => {
   const mask = luaMaskOf({ enableSoftEdge: true, softEdgeMode: 'Percentage',
-    horizontalSoftRange: 80, verticalSoftRange: 60, softEdgeWidthX: 999, softEdgeWidthY: 888 });
-  // 200-wide with 80% opaque: each transition is 20. 100-high at 60%: also 20.
+    horizontalSoftRange: 50, verticalSoftRange: 25, softEdgeWidthX: 999, softEdgeWidthY: 888 });
   const widths = previewFeatherWidths(mask, 200, 100);
-  assert.ok(Math.abs(widths.x - 20) < 1e-10);
-  assert.equal(widths.y, 20);
-  assert.ok(Math.abs(previewCoverage(90, 0, mask, 200, 100) - .5) < 1e-10);
-  assert.equal(previewCoverage(0, 40, mask, 200, 100), .5);
+  assert.deepEqual(widths, { x: 100, y: 25 });
+  assert.equal(previewCoverage(50, 0, mask, 200, 100), .5);
+  assert.equal(previewCoverage(0, 37.5, mask, 200, 100), .5);
+  assert.equal(previewCoverage(50, 37.5, mask, 200, 100), .25, 'the preview multiplies the two axis fades');
   assert.equal(previewCoverage(0, 0, mask, 200, 100), 1);
   assert.equal(previewCoverage(101, 0, mask, 200, 100), 0);
-  assert.ok(Math.abs(previewCoverage(180, 0, mask, 400, 200) - .5) < 1e-10);
-  assert.equal(previewCoverage(0, 80, mask, 400, 200), .5);
-  const wideFade = { ...mask, horizontalSoftRange: 60 };
-  assert.equal(previewCoverage(90, 0, wideFade, 200, 100), .25);
+  assert.equal(previewCoverage(100, 0, mask, 400, 200), .5);
+  assert.equal(previewCoverage(0, 75, mask, 400, 200), .5);
+  assert.equal(previewCoverage(75, 0, mask, 200, 100), .15625, 'a quarter of the ramp is below a linear fade');
   assert.equal(mask.softEdgeWidthX, 999, 'inactive pixel width is preserved');
   assert.equal(mask.softEdgeWidthY, 888);
 });
 
 test('Percentage preview handles 0/100, empty masks and out-of-range inputs without altering saved values', () => {
   const mask = luaMaskOf({ enabled: true, enableSoftEdge: true, softEdgeMode: 'Percentage',
-    horizontalSoftRange: 100, verticalSoftRange: 100 });
-  assert.equal(previewCoverage(99, 49, mask, 200, 100), 1, '100% remains hard');
+    horizontalSoftRange: 100, verticalSoftRange: 0 });
+  assert.equal(previewCoverage(0, 49, mask, 200, 100), .5, 'a single 100% axis only reaches half at the center');
   assert.equal(previewCoverage(100, 0, mask, 200, 100), 0);
-  assert.equal(previewCoverage(50, 0, { ...mask, horizontalSoftRange: 0 }, 200, 100), .5);
+  assert.equal(previewCoverage(99, 49, { ...mask, horizontalSoftRange: 0 }, 200, 100), 1, '0% is a hard edge');
   assert.equal(previewCoverage(0, 0, mask, 0, 100), 0);
   const outside = { ...mask, horizontalSoftRange: -20, verticalSoftRange: 150 };
-  assert.equal(previewCoverage(50, 49, outside, 200, 100), .5);
+  assert.deepEqual(previewFeatherWidths(outside, 200, 100), { x: 0, y: 100 });
+  assert.equal(previewCoverage(99, 0, outside, 200, 100), .5);
   assert.equal(outside.horizontalSoftRange, -20);
   assert.equal(outside.verticalSoftRange, 150);
   assert.equal(previewCoverage(99, 49, { ...outside, enableSoftEdge: false }, 200, 100), 1);
@@ -259,7 +266,7 @@ test('preview buffers contain projected/scaled visuals without rotating the mask
   assert.ok(rotated.width >= 142 && rotated.height >= 142, 'rotated corners remain inside the visual buffer');
 });
 
-test('Percentage contour preview retains the uncalibrated scanline approximation', () => {
+test('Percentage contour preview samples rectangle distance without counting raster padding', () => {
   const alpha = new Uint8ClampedArray([
     0, 0, 0, 0, 0,
     0, 255, 255, 255, 0,
@@ -268,16 +275,16 @@ test('Percentage contour preview retains the uncalibrated scanline approximation
     0, 0, 0, 0, 0
   ]);
   assert.deepEqual(featherMaskAlpha(alpha, 5, 5, 0, 0), alpha);
-  const horizontal = featherMaskAlpha(alpha, 5, 5, 2, 0, 'Percentage');
+  const horizontal = featherMaskAlpha(alpha, 5, 5, 2, 0, 'Percentage', 1);
   assert.equal(horizontal[12], 0, 'hole never filled');
-  assert.equal(horizontal[11], 64, 'hole edge feathers inward');
-  assert.equal(horizontal[7], 191, 'row center is farther from the contour');
-  assert.equal(horizontal[17], 128, 'source alpha remains an upper bound');
-  const vertical = featherMaskAlpha(alpha, 5, 5, 0, 2, 'Percentage');
-  assert.equal(vertical[7], 64, 'same point touches hole along Y');
-  assert.equal(vertical[11], 191);
-  const both = featherMaskAlpha(alpha, 5, 5, 2, 2, 'Percentage');
-  assert.equal(both[11], 64);
+  assert.equal(horizontal[11], 40, 'left sample is half a pixel inside the rectangle');
+  assert.equal(horizontal[7], 215, 'the middle column is 1.5 pixels inside');
+  assert.equal(horizontal[17], 108, 'the same column multiplies partial source alpha');
+  const vertical = featherMaskAlpha(alpha, 5, 5, 0, 2, 'Percentage', 1);
+  assert.equal(vertical[7], 40);
+  assert.equal(vertical[11], 215);
+  const both = featherMaskAlpha(alpha, 5, 5, 2, 2, 'Percentage', 1);
+  assert.equal(both[11], 34);
   assert.equal(alpha[11], 255, 'source was not mutated');
 });
 
