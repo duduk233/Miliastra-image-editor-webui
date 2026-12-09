@@ -1,0 +1,24 @@
+{
+  "canvas": {"width": 240, "height": 160},
+  "elements": [
+    {"id":"base","type":"rectangle","name":"Hull","x":120,"y":112,"width":172,"height":20,"color":"#375565"},
+    {"id":"lid","type":"rectangle","name":"Hatch lid","x":126,"y":94,"width":104,"height":10,"color":"#759ea6"},
+    {"id":"glass","type":"ellipse","name":"Window","x":125,"y":88,"width":66,"height":16,"color":"#9be3e5"},
+    {"id":"pin","type":"ellipse","name":"Hinge","x":178,"y":94,"width":10,"height":10,"color":"#d89650"}
+  ],
+  "layers": [
+    {"id":"base","kind":"element"},
+    {"id":"cockpit","kind":"group","name":"Cockpit","children":[{"id":"lid","kind":"element"},{"id":"glass","kind":"element"}]},
+    {"id":"pin","kind":"element"}
+  ],
+  "spine": {
+    "animation":"open-close", "origin":[178,94], "loop":true,
+    "bindings":[{"layerId":"cockpit","bone":"hinge"}],
+    "skeleton": {
+      "skeleton":{"spine":"4.2.00"}, "bones":[{"name":"hinge"}],
+      "animations":{"open-close":{"bones":{"hinge":{"rotate":[
+        {"value":0},{"time":0.75,"value":-35},{"time":1.25,"value":-35},{"time":2,"value":0}
+      ]}}}}
+    }
+  }
+}

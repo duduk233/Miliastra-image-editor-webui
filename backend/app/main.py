@@ -28,6 +28,7 @@ from .image_library import fetch_sprite_bytes, sprite_url
 from .rotation import rotation_matrix
 from .lua_mask import LuaMaskModel, fill_active, mask_active
 from .scene_layers import LayerNodeModel, layer_ids, normalize_layers, visible_ids
+from .spine_motion import compile_motion
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 STATIC_DIR = ROOT_DIR / "backend" / "app" / "static"
@@ -252,6 +253,7 @@ class LibraryBaseShapePresetModel(BaseModel):
 
 
 class SceneFragmentModel(BaseModel):
+    spine: dict | None = None
     elements: list[SceneElementModel] = Field(default_factory=list)
     layers: list[LayerNodeModel] = Field(default_factory=list)
 
@@ -281,6 +283,7 @@ class SceneLibraryModel(BaseModel):
 
 
 class SceneDocumentModel(BaseModel):
+    spine: dict | None = None
     canvas: CanvasModel = Field(default_factory=CanvasModel)
     elements: list[SceneElementModel] = Field(default_factory=list)
     layers: list[LayerNodeModel] | None = None
@@ -534,6 +537,18 @@ def export_lua(request: ExportRequest) -> Response:
     return download_text(content, "scene.lua", "text/plain; charset=utf-8")
 
 
+@app.post("/api/spine/preview")
+def spine_preview(request: ExportRequest):
+    scene = request.scene
+    if not scene.spine:
+        raise HTTPException(status_code=400, detail="Missing Spine animation")
+    try:
+        return compile_motion(scene.spine, [layer.model_dump() for layer in scene.layers or []], scene.canvas.width, scene.canvas.height,
+                              (e.model_dump(include={'id','luaMask'}) for e in scene.elements if e.luaMask))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @app.post("/api/export/svg")
 def export_svg(request: ExportRequest) -> Response:
     scene, metas = resolve_scene_image_types(normalize_scene(request.scene))
@@ -766,6 +781,7 @@ def normalize_scene(scene: SceneDocumentModel) -> SceneDocumentModel:
         canvas=canvas,
         elements=elements,
         layers=layers,
+        spine=scene.spine,
         meta=MetaModel(
             sourceType=scene.meta.sourceType,
             sourceName=scene.meta.sourceName,
@@ -947,7 +963,7 @@ def normalize_library(library: SceneLibraryModel) -> SceneLibraryModel:
     for index, item in enumerate(library.savedItems):
         if item.group is not None:
             fragment = normalize_scene(SceneDocumentModel(elements=item.group.elements, layers=item.group.layers))
-            saved_items.append(item.model_copy(update={"group": SceneFragmentModel(elements=fragment.elements, layers=fragment.layers)}))
+            saved_items.append(item.model_copy(update={"group": item.group.model_copy(update={"elements":fragment.elements,"layers":fragment.layers})}))
             continue
         shape_type = item.element.type if item.element.type in SHAPE_TYPES else "rectangle"
         prefab_id, prefab_variable = normalize_prefab_binding(item.element) if shape_type == "prefab" else (None, None)
@@ -1022,7 +1038,13 @@ def parse_lua_scene(content: str) -> SceneDocumentModel:
     except (ValueError, OverflowError) as exc:
         raise HTTPException(status_code=400, detail=f"Lua import failed: {exc}") from exc
     scene.meta.sourceType = "lua"
-    return normalize_scene(scene)
+    return validate_imported_motion(normalize_scene(scene))
+
+
+def validate_imported_motion(scene):
+    if scene.spine is not None:
+        spine_preview(ExportRequest(scene=scene))
+    return scene
 
 
 def parse_json_scene(content: str) -> SceneDocumentModel:
@@ -1039,6 +1061,7 @@ def parse_json_scene(content: str) -> SceneDocumentModel:
         scene = SceneDocumentModel.model_validate(
             {
                 "canvas": payload.get("canvas", {}),
+                "spine": payload.get("spine"),
                 "elements": payload.get("elements", []),
                 "layers": payload.get("layers"),
                 "meta": payload.get("meta", {"sourceType": "json", "sourceName": "", "warnings": []}),
@@ -1046,7 +1069,7 @@ def parse_json_scene(content: str) -> SceneDocumentModel:
             }
         )
         scene.meta.sourceType = "json"
-        return normalize_scene(scene)
+        return validate_imported_motion(normalize_scene(scene))
 
     if isinstance(payload, dict) and "elements" in payload:
         elements = [convert_basic_json_element(item, index) for index, item in enumerate(payload["elements"])]

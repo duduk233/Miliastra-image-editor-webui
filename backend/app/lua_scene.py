@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 from .lua_mask import RUNTIME as MASK_RUNTIME, dump_mask, mask_active, validate_mask
 from . import lua_layers
+from .spine_motion import compile_motion
+from .scene_layers import walk_layers
 from .scene_layers import has_groups
 
 MAX_CONTENT_SIZE = 10 * 1024 * 1024
@@ -287,7 +289,7 @@ def dumps(scene, gia_data=None, name=""):
     """Adapt the upstream emitter and preserve the editor scene in an inert comment."""
     # Validate all metadata too (json.dumps rejects non-finite numeric fields).
     json.dumps(scene, allow_nan=False)
-    if lua_layers.needs_layer_runtime(scene) or any(item.get("type") in ("prefab", "textbox", "image") or item.get("rotationX") or item.get("rotationY") or item.get("luaMask") is not None for item in scene["elements"]):
+    if scene.get('spine') or lua_layers.needs_layer_runtime(scene) or any(item.get("type") in ("prefab", "textbox", "image") or item.get("rotationX") or item.get("rotationY") or item.get("luaMask") is not None for item in scene["elements"]):
         script = _control_script(scene, gia_data, name)
     elif gia_data is not None:
         script = gia.build_gia_lua(gia_data, name or "千星图片编辑器")
@@ -381,6 +383,7 @@ def _textboxes(value):
 def _control_script(scene, gia_data, name):
     """Extend the upstream runtime for Prefabs and text; leave vendor files intact."""
     width, height = scene["canvas"]["width"], scene["canvas"]["height"]
+    motion = compile_motion(scene['spine'], scene['layers'], width, height, scene['elements']) if scene.get('spine') else None
     static = gia.parse_material_gia(gia_data) if gia_data is not None else None
     # Lua draws the complete canvas without the GIA crop; mixed and Prefab-only
     # scenes must use the same parent geometry even when the crop was resized.
@@ -556,9 +559,30 @@ local function TextColor(hex, opacity)
 end
 ''' + runtime
     if layer_runtime:
-        runtime = lua_layers.RUNTIME + runtime
-        runtime = runtime.replace("    local ok, err = pcall(function()\n", "    local ok, err = pcall(function()\n" + lua_layers.BUILD, 1)
-        runtime = runtime.replace("    end)\n    if not ok then", lua_layers.ORDER + "    end)\n    if not ok then", 1)
+        layer_code, build, order = lua_layers.RUNTIME, lua_layers.BUILD, lua_layers.ORDER
+        if motion:
+            entries = list(walk_layers(scene['layers']))
+            parents = {n['id']:parent for n,parent,_,_ in entries}
+            paints = {id_:[] for id_ in motion['ids']}
+            tinted = {id_ for i,id_ in enumerate(motion['ids']) if any(row[i][6:10] != [1]*4 for f in motion['frames'] for row in f[1:])}
+            for item in scene['elements']:
+                target = parents[item['id']]
+                while target and target not in paints:
+                    target = parents[target]
+                if target in tinted:
+                    fields = ['fontColor','bgColor','outlineColor'] if item['type']=='textbox' else ['imageColor']
+                    paints[target].append([item['id'],*fields])
+            siblings = [n['id'] for n,p,_,_ in entries if p==parents[motion['ids'][0]]]
+            layer_code = 'local spineContent = {}\n' + layer_code.replace('local target = wrapper or control','spineContent[row[1]] = control\n    local target = wrapper or control')
+            layer_code += '\nlocal spineClip = '+_lua_literal(motion)+'\nlocal spineBound = '+_lua_literal(dict.fromkeys(motion['ids'],True))
+            layer_code += '\nlocal spinePaints = '+_lua_literal(paints)+'\nlocal spineSiblings = '+_lua_literal(siblings)+'\n'
+            layer_code += Path(__file__).with_name('spine_player.lua').read_text(encoding='utf-8')
+            build = build.replace('GROUP_PREFAB_ID, LayerParent(row, parent)', 'GROUP_PREFAB_ID, buildSpineGroup(row[1], LayerParent(row, parent), created, row[4])')
+            build = build.replace('= group, group','= group, outer[row[1]] or group')
+            order += '\n        startSpine()\n'
+        runtime = layer_code + runtime
+        runtime = runtime.replace("    local ok, err = pcall(function()\n", "    local ok, err = pcall(function()\n" + build, 1)
+        runtime = runtime.replace("    end)\n    if not ok then", order + "    end)\n    if not ok then", 1)
         runtime = runtime.replace("    created = {}\nend", "    created = {}\n    layerGroups, layerControls = {}, {}\nend", 1)
     if has_mask_data or layer_runtime:
         if has_mask_data:
