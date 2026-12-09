@@ -1,0 +1,2524 @@
+{
+  "canvas": {
+    "width": 640,
+    "height": 360,
+    "background": "transparent"
+  },
+  "elements": [
+    {
+      "id": "blender-528be7c7c6be3bcb",
+      "name": "浅瓷青天幕 / 面 0",
+      "type": "rectangle",
+      "x": 320.0,
+      "y": 180.0000376,
+      "width": 641.0458907,
+      "height": 360.5882383,
+      "rotation": -180.0,
+      "rotationX": 0.0,
+      "rotationY": 180.0,
+      "color": "#a9c9bf",
+      "opacity": 1.0,
+      "zIndex": 0,
+      "isBackground": false
+    },
+    {
+      "id": "blender-efc0e8d9185541ca",
+      "name": "晨星 · 星环外缘",
+      "type": "ellipse",
+      "x": 122.9999948,
+      "y": 83.0000742,
+      "width": 121.0000013,
+      "height": 21.0000061,
+      "rotation": 17.0000013,
+      "rotationX": 0.0200107,
+      "rotationY": 0.0025117,
+      "color": "#EAD9AF",
+      "opacity": 1.0,
+      "zIndex": 1,
+      "isBackground": false
+    },
+    {
+      "id": "blender-b289d98e865f3a02",
+      "name": "晨星 · 星环内缘",
+      "type": "ellipse",
+      "x": 122.9999924,
+      "y": 83.0000782,
+      "width": 114.0000064,
+      "height": 15.0000188,
+      "rotation": 17.0000243,
+      "rotationX": -0.0979698,
+      "rotationY": -0.0446389,
+      "color": "#A9C9BF",
+      "opacity": 1.0,
+      "zIndex": 2,
+      "isBackground": false
+    },
+    {
+      "id": "blender-4ee80a52d7d0bcd6",
+      "name": "晨星",
+      "type": "ellipse",
+      "x": 122.9999924,
+      "y": 82.0000756,
+      "width": 65.9999847,
+      "height": 66.0000014,
+      "rotation": 0.0,
+      "rotationX": 0.0,
+      "rotationY": 0.0,
+      "color": "#FBE6B3",
+      "opacity": 1.0,
+      "zIndex": 3,
+      "isBackground": false
+    },
+    {
+      "id": "blender-e0e464c1d9e493c0",
+      "name": "晨星 · 低纬云带",
+      "type": "ellipse",
+      "x": 122.9999924,
+      "y": 88.0000779,
+      "width": 60.0000076,
+      "height": 5.0000573,
+      "rotation": 16.000183,
+      "rotationX": -0.2744717,
+      "rotationY": -0.1040636,
+      "color": "#F0CC9D",
+      "opacity": 1.0,
+      "zIndex": 4,
+      "isBackground": false
+    },
+    {
+      "id": "blender-dda47629bd703ea9",
+      "name": "晨星 · 小卫星",
+      "type": "ellipse",
+      "x": 180.0,
+      "y": 49.0000695,
+      "width": 6.0000038,
+      "height": 6.000005,
+      "rotation": 0.0,
+      "rotationX": 0.0,
+      "rotationY": 0.0,
+      "color": "#F6EACE",
+      "opacity": 1.0,
+      "zIndex": 5,
+      "isBackground": false
+    },
+    {
+      "id": "blender-6dfd2b219478fd05",
+      "name": "远方云痕",
+      "type": "ellipse",
+      "x": 501.0000038,
+      "y": 91.0000791,
+      "width": 67.0000043,
+      "height": 4.000005,
+      "rotation": 3.9999989,
+      "rotationX": -0.0289686,
+      "rotationY": -0.0037709,
+      "color": "#D9DFCA",
+      "opacity": 1.0,
+      "zIndex": 6,
+      "isBackground": false
+    },
+    {
+      "id": "blender-e285cbc3478bc2fb",
+      "name": "雾中高地 / 面 0",
+      "type": "triangle",
+      "x": 147.2904196,
+      "y": 198.0015459,
+      "width": 333.3011066,
+      "height": 100.9014676,
+      "rotation": -8.1079652,
+      "rotationX": 70.0340015,
+      "rotationY": -23.6196707,
+      "color": "#8baeaa",
+      "opacity": 1.0,
+      "zIndex": 7,
+      "isBackground": false
+    },
+    {
+      "id": "blender-b00f8e12f4c1d881",
+      "name": "雾中高地 / 面 0",
+      "type": "triangle",
+      "x": 79.8858779,
+      "y": 221.0074693,
+      "width": 391.533399,
+      "height": 276.7108429,
+      "rotation": 136.7011252,
+      "rotationX": 86.5772623,
+      "rotationY": -8.0344718,
+      "color": "#8baeaa",
+      "opacity": 1.0,
+      "zIndex": 8,
+      "isBackground": false
+    },
+    {
+      "id": "blender-c3caae27099d3d2a",
+      "name": "潮汐台地 / 面 0",
+      "type": "triangle",
+      "x": 562.3835028,
+      "y": 213.270033,
+      "width": 381.7326717,
+      "height": 268.0798597,
+      "rotation": -126.635191,
+      "rotationX": -81.5347877,
+      "rotationY": -18.0993882,
+      "color": "#86a6a3",
+      "opacity": 1.0,
+      "zIndex": 9,
+      "isBackground": false
+    },
+    {
+      "id": "blender-69475e45d759c4cc",
+      "name": "潮汐台地 / 面 0",
+      "type": "triangle",
+      "x": 604.95962,
+      "y": 168.4922252,
+      "width": 83.5676081,
+      "height": 25.6060284,
+      "rotation": -31.5008776,
+      "rotationX": -71.047894,
+      "rotationY": 13.7114781,
+      "color": "#86a6a3",
+      "opacity": 1.0,
+      "zIndex": 10,
+      "isBackground": false
+    },
+    {
+      "id": "blender-02ca3dd40b9ebca3",
+      "name": "潮汐台地 / 面 0",
+      "type": "triangle",
+      "x": 523.4013944,
+      "y": 183.2641178,
+      "width": 352.5113562,
+      "height": 181.4935073,
+      "rotation": 32.4056323,
+      "rotationX": -76.1839038,
+      "rotationY": -58.9089623,
+      "color": "#86a6a3",
+      "opacity": 1.0,
+      "zIndex": 11,
+      "isBackground": false
+    },
+    {
+      "id": "blender-c4cc67a13577061c",
+      "name": "海雾 / 面 0",
+      "type": "rectangle",
+      "x": 320.0,
+      "y": 230.0000775,
+      "width": 641.1993545,
+      "height": 21.0393553,
+      "rotation": -180.0,
+      "rotationX": 0.0,
+      "rotationY": 180.0,
+      "color": "#c6cdc0",
+      "opacity": 1.0,
+      "zIndex": 12,
+      "isBackground": false
+    },
+    {
+      "id": "blender-dc950201b282929f",
+      "name": "近景停机坪 / 面 0",
+      "type": "rectangle",
+      "x": 320.0,
+      "y": 298.0000386,
+      "width": 641.1780915,
+      "height": 124.228178,
+      "rotation": -180.0,
+      "rotationX": 0.0,
+      "rotationY": 180.0,
+      "color": "#647f80",
+      "opacity": 1.0,
+      "zIndex": 13,
+      "isBackground": false
+    },
+    {
+      "id": "blender-81ef937bf3866549",
+      "name": "港湾地面 / 面 0",
+      "type": "triangle",
+      "x": 160.1330554,
+      "y": 247.9892855,
+      "width": 785.3337652,
+      "height": 554.2745902,
+      "rotation": 54.6849517,
+      "rotationX": 85.7001177,
+      "rotationY": 19.4204906,
+      "color": "#839c99",
+      "opacity": 1.0,
+      "zIndex": 14,
+      "isBackground": false
+    },
+    {
+      "id": "blender-e4aac616a6b895b6",
+      "name": "机身投影",
+      "type": "ellipse",
+      "x": 318.0000019,
+      "y": 279.0000759,
+      "width": 331.9999926,
+      "height": 20.0001175,
+      "rotation": 3.0000193,
+      "rotationX": 0.1972946,
+      "rotationY": -0.0015406,
+      "color": "#506D70",
+      "opacity": 1.0,
+      "zIndex": 15,
+      "isBackground": false
+    },
+    {
+      "id": "blender-d23ad7a17db05492",
+      "name": "泊位短标 1 / 面 0",
+      "type": "rectangle",
+      "x": 72.0000029,
+      "y": 307.0000783,
+      "width": 13.2999003,
+      "height": 20.6041162,
+      "rotation": 177.0558076,
+      "rotationX": 49.8768414,
+      "rotationY": 126.9408959,
+      "color": "#d4c6a0",
+      "opacity": 1.0,
+      "zIndex": 16,
+      "isBackground": false
+    },
+    {
+      "id": "blender-ace034c0785126c2",
+      "name": "泊位短标 2 / 面 0",
+      "type": "rectangle",
+      "x": 87.9999971,
+      "y": 307.0000783,
+      "width": 13.2999001,
+      "height": 20.6041159,
+      "rotation": 177.0558076,
+      "rotationX": 49.8768414,
+      "rotationY": 126.9408959,
+      "color": "#d4c6a0",
+      "opacity": 1.0,
+      "zIndex": 17,
+      "isBackground": false
+    },
+    {
+      "id": "blender-af2c9c8ec9370a43",
+      "name": "泊位短标 3 / 面 0",
+      "type": "rectangle",
+      "x": 527.0000029,
+      "y": 307.0000783,
+      "width": 13.2999003,
+      "height": 20.6041162,
+      "rotation": 177.0558076,
+      "rotationX": 49.8768414,
+      "rotationY": 126.9408959,
+      "color": "#d4c6a0",
+      "opacity": 1.0,
+      "zIndex": 18,
+      "isBackground": false
+    },
+    {
+      "id": "blender-f17acfe199df0e24",
+      "name": "后起落架 · 液压撑杆 / 面 0",
+      "type": "rectangle",
+      "x": 225.999999,
+      "y": 267.0000565,
+      "width": 9.3345789,
+      "height": 32.1524174,
+      "rotation": -162.9999886,
+      "rotationX": 0.001198,
+      "rotationY": 179.9153473,
+      "color": "#344e53",
+      "opacity": 1.0,
+      "zIndex": 19,
+      "isBackground": false
+    },
+    {
+      "id": "blender-cb334af3372a2efd",
+      "name": "后起落架 · 着陆橇",
+      "type": "ellipse",
+      "x": 223.9999962,
+      "y": 284.0000555,
+      "width": 54.0000061,
+      "height": 8.0000131,
+      "rotation": 5.0000115,
+      "rotationX": 0.1076245,
+      "rotationY": -0.0064449,
+      "color": "#344F53",
+      "opacity": 1.0,
+      "zIndex": 20,
+      "isBackground": false
+    },
+    {
+      "id": "blender-c787dead13c8291c",
+      "name": "后起落架 · 黄铜包边",
+      "type": "ellipse",
+      "x": 223.0000007,
+      "y": 283.0000609,
+      "width": 48.0000075,
+      "height": 3.0000056,
+      "rotation": 5.0000229,
+      "rotationX": -0.1320755,
+      "rotationY": -0.0199188,
+      "color": "#CFB385",
+      "opacity": 1.0,
+      "zIndex": 21,
+      "isBackground": false
+    },
+    {
+      "id": "blender-fa2eff597051c2ea",
+      "name": "前起落架 · 液压撑杆 / 面 0",
+      "type": "rectangle",
+      "x": 421.9999981,
+      "y": 256.0000505,
+      "width": 9.3345808,
+      "height": 32.1524155,
+      "rotation": 167.0000349,
+      "rotationX": -0.0406572,
+      "rotationY": 179.9272202,
+      "color": "#344e53",
+      "opacity": 1.0,
+      "zIndex": 22,
+      "isBackground": false
+    },
+    {
+      "id": "blender-e75c0271f19f5667",
+      "name": "前起落架 · 着陆橇",
+      "type": "ellipse",
+      "x": 420.0,
+      "y": 273.0000602,
+      "width": 54.0000057,
+      "height": 8.0000201,
+      "rotation": 5.000008,
+      "rotationX": 0.1035445,
+      "rotationY": -0.0062006,
+      "color": "#344F53",
+      "opacity": 1.0,
+      "zIndex": 23,
+      "isBackground": false
+    },
+    {
+      "id": "blender-f5946e3259e3f987",
+      "name": "前起落架 · 黄铜包边",
+      "type": "ellipse",
+      "x": 418.9999974,
+      "y": 272.0000562,
+      "width": 48.0000071,
+      "height": 3.000012,
+      "rotation": 5.0000183,
+      "rotationX": -0.140495,
+      "rotationY": -0.0211886,
+      "color": "#CFB385",
+      "opacity": 1.0,
+      "zIndex": 24,
+      "isBackground": false
+    },
+    {
+      "id": "blender-d38030010962da03",
+      "name": "垂尾 · 橙色珐琅 / 面 0",
+      "type": "triangle",
+      "x": 155.4662044,
+      "y": 190.2971366,
+      "width": 105.6069206,
+      "height": 60.8821384,
+      "rotation": 134.7988428,
+      "rotationX": 21.5313365,
+      "rotationY": -5.709149,
+      "color": "#ba503c",
+      "opacity": 1.0,
+      "zIndex": 25,
+      "isBackground": false
+    },
+    {
+      "id": "blender-b944ad5f83260d18",
+      "name": "垂尾 · 橙色珐琅 / 面 0",
+      "type": "triangle",
+      "x": 123.7866728,
+      "y": 134.9864481,
+      "width": 27.590639,
+      "height": 10.988646,
+      "rotation": 14.8698698,
+      "rotationX": 54.0380306,
+      "rotationY": -5.5505047,
+      "color": "#ba503c",
+      "opacity": 1.0,
+      "zIndex": 26,
+      "isBackground": false
+    },
+    {
+      "id": "blender-f33643eb1c7e69a7",
+      "name": "垂尾 · 橙色珐琅 / 面 0",
+      "type": "triangle",
+      "x": 124.7297356,
+      "y": 156.5769174,
+      "width": 89.4949605,
+      "height": 63.9595026,
+      "rotation": 58.0363641,
+      "rotationX": 10.2416019,
+      "rotationY": -70.5704026,
+      "color": "#ba503c",
+      "opacity": 1.0,
+      "zIndex": 27,
+      "isBackground": false
+    },
+    {
+      "id": "blender-d2dc2be7813a8b9f",
+      "name": "垂尾 · 乳白翼尖 / 面 0",
+      "type": "triangle",
+      "x": 125.5446873,
+      "y": 151.0366972,
+      "width": 44.4197096,
+      "height": 27.925764,
+      "rotation": 160.2394043,
+      "rotationX": 57.0242467,
+      "rotationY": 10.4471493,
+      "color": "#f7dcb0",
+      "opacity": 1.0,
+      "zIndex": 28,
+      "isBackground": false
+    },
+    {
+      "id": "blender-563c241665d5393e",
+      "name": "垂尾 · 乳白翼尖 / 面 0",
+      "type": "triangle",
+      "x": 137.2593794,
+      "y": 138.0039033,
+      "width": 34.5893735,
+      "height": 6.4410534,
+      "rotation": -36.6809184,
+      "rotationX": 36.7515275,
+      "rotationY": -32.8956289,
+      "color": "#f7dcb0",
+      "opacity": 1.0,
+      "zIndex": 29,
+      "isBackground": false
+    },
+    {
+      "id": "blender-f6d9a96ffd792b09",
+      "name": "垂尾 · 乳白翼尖 / 面 0",
+      "type": "triangle",
+      "x": 127.0869939,
+      "y": 138.0109808,
+      "width": 45.4244703,
+      "height": 27.3643479,
+      "rotation": -21.8808586,
+      "rotationX": 61.1883555,
+      "rotationY": -49.2486096,
+      "color": "#f7dcb0",
+      "opacity": 1.0,
+      "zIndex": 30,
+      "isBackground": false
+    },
+    {
+      "id": "blender-7de41750ffb4531e",
+      "name": "垂尾 · 航邮编码 / 面 0",
+      "type": "rectangle",
+      "x": 137.9999971,
+      "y": 167.0000534,
+      "width": 26.1849328,
+      "height": 4.1895982,
+      "rotation": 166.999976,
+      "rotationX": 0.1150125,
+      "rotationY": 179.953321,
+      "color": "#f3b680",
+      "opacity": 1.0,
+      "zIndex": 31,
+      "isBackground": false
+    },
+    {
+      "id": "blender-667c926c301395b5",
+      "name": "机尾 · 冷却罩",
+      "type": "ellipse",
+      "x": 166.0000038,
+      "y": 215.0000522,
+      "width": 86.9999988,
+      "height": 55.0000068,
+      "rotation": 7.0000009,
+      "rotationX": -0.0277528,
+      "rotationY": -0.0227157,
+      "color": "#263F48",
+      "opacity": 1.0,
+      "zIndex": 32,
+      "isBackground": false
+    },
+    {
+      "id": "blender-4673a15799ecbf3b",
+      "name": "外壳 · 承压船腹",
+      "type": "ellipse",
+      "x": 321.9999981,
+      "y": 218.000051,
+      "width": 349.9999951,
+      "height": 92.0000119,
+      "rotation": 5.0000003,
+      "rotationX": -0.027729,
+      "rotationY": -0.0099434,
+      "color": "#294852",
+      "opacity": 1.0,
+      "zIndex": 33,
+      "isBackground": false
+    },
+    {
+      "id": "blender-91c4e1f53e071b7b",
+      "name": "外壳 · 赤陶船身",
+      "type": "ellipse",
+      "x": 320.9999943,
+      "y": 212.0000522,
+      "width": 355.0000217,
+      "height": 85.0000059,
+      "rotation": 4.9999996,
+      "rotationX": -0.0083994,
+      "rotationY": -0.0028047,
+      "color": "#BB513D",
+      "opacity": 1.0,
+      "zIndex": 34,
+      "isBackground": false
+    },
+    {
+      "id": "blender-b2f30553bb3d6657",
+      "name": "外壳 · 朱红面漆",
+      "type": "ellipse",
+      "x": 319.0000057,
+      "y": 205.0000504,
+      "width": 352.000021,
+      "height": 77.0000091,
+      "rotation": 4.9999999,
+      "rotationX": -0.0277616,
+      "rotationY": -0.0086676,
+      "color": "#DD7050",
+      "opacity": 1.0,
+      "zIndex": 35,
+      "isBackground": false
+    },
+    {
+      "id": "blender-0eff1d1992077e81",
+      "name": "外壳 · 奶油白上甲板",
+      "type": "ellipse",
+      "x": 321.9999981,
+      "y": 195.000051,
+      "width": 348.0000074,
+      "height": 54.0000312,
+      "rotation": 5.0000019,
+      "rotationX": -0.0560119,
+      "rotationY": -0.013779,
+      "color": "#F1D4A4",
+      "opacity": 1.0,
+      "zIndex": 36,
+      "isBackground": false
+    },
+    {
+      "id": "blender-0b94b8dc5e8d84f1",
+      "name": "外壳 · 艏部反光",
+      "type": "ellipse",
+      "x": 448.9999962,
+      "y": 182.0000494,
+      "width": 57.0000008,
+      "height": 4.0000401,
+      "rotation": 6.0000592,
+      "rotationX": 0.2544472,
+      "rotationY": 0.0088225,
+      "color": "#FFF0C7",
+      "opacity": 1.0,
+      "zIndex": 37,
+      "isBackground": false
+    },
+    {
+      "id": "blender-ccf1331f29a30c89",
+      "name": "主推进器 · 外整流罩",
+      "type": "ellipse",
+      "x": 183.0000043,
+      "y": 225.0000483,
+      "width": 93.0000037,
+      "height": 54.0000088,
+      "rotation": 5.0000019,
+      "rotationX": -0.0225111,
+      "rotationY": -0.0158454,
+      "color": "#527D7D",
+      "opacity": 1.0,
+      "zIndex": 38,
+      "isBackground": false
+    },
+    {
+      "id": "blender-cb553c766e4647b1",
+      "name": "主推进器 · 上反光",
+      "type": "ellipse",
+      "x": 185.0,
+      "y": 214.0000493,
+      "width": 81.000008,
+      "height": 22.0000139,
+      "rotation": 6.0000043,
+      "rotationX": 0.0592202,
+      "rotationY": -0.0095865,
+      "color": "#80A69C",
+      "opacity": 1.0,
+      "zIndex": 39,
+      "isBackground": false
+    },
+    {
+      "id": "blender-99bf343b8191221b",
+      "name": "主推进器 · 压圈",
+      "type": "ellipse",
+      "x": 147.0000052,
+      "y": 227.0000455,
+      "width": 33.0000078,
+      "height": 48.9999994,
+      "rotation": -8.9999986,
+      "rotationX": 0.0061856,
+      "rotationY": -0.0132899,
+      "color": "#C4AC81",
+      "opacity": 1.0,
+      "zIndex": 40,
+      "isBackground": false
+    },
+    {
+      "id": "blender-44602714195e7ede",
+      "name": "主推进器 · 喷口内壁",
+      "type": "ellipse",
+      "x": 142.9999924,
+      "y": 227.0000468,
+      "width": 23.9999901,
+      "height": 40.000003,
+      "rotation": -9.0000044,
+      "rotationX": 0.0043815,
+      "rotationY": -0.0108644,
+      "color": "#293F49",
+      "opacity": 1.0,
+      "zIndex": 41,
+      "isBackground": false
+    },
+    {
+      "id": "blender-edaa6870d2498f58",
+      "name": "主推进器 · 余热",
+      "type": "ellipse",
+      "x": 141.0000038,
+      "y": 228.0000508,
+      "width": 14.0000147,
+      "height": 28.0000042,
+      "rotation": -8.9999921,
+      "rotationX": -0.0259583,
+      "rotationY": -0.0363049,
+      "color": "#EEAD70",
+      "opacity": 1.0,
+      "zIndex": 42,
+      "isBackground": false
+    },
+    {
+      "id": "blender-717eeb26e585b7aa",
+      "name": "主推进器 · 导流锥",
+      "type": "ellipse",
+      "x": 140.0,
+      "y": 228.0000501,
+      "width": 6.9999997,
+      "height": 17.0000009,
+      "rotation": -9.0000135,
+      "rotationX": -0.031263,
+      "rotationY": -0.0512569,
+      "color": "#635451",
+      "opacity": 1.0,
+      "zIndex": 43,
+      "isBackground": false
+    },
+    {
+      "id": "blender-ac9b19be7710353e",
+      "name": "机匣散热缝 1 / 面 0",
+      "type": "rectangle",
+      "x": 170.0,
+      "y": 221.0000492,
+      "width": 3.2910474,
+      "height": 13.164174,
+      "rotation": -165.0000534,
+      "rotationX": 0.051057,
+      "rotationY": 179.908028,
+      "color": "#486868",
+      "opacity": 1.0,
+      "zIndex": 44,
+      "isBackground": false
+    },
+    {
+      "id": "blender-93fae3baa83f2910",
+      "name": "机匣散热缝 2 / 面 0",
+      "type": "rectangle",
+      "x": 176.9999981,
+      "y": 220.300047,
+      "width": 3.2910452,
+      "height": 13.1641722,
+      "rotation": -165.0000193,
+      "rotationX": 0.0358143,
+      "rotationY": 179.9354856,
+      "color": "#486868",
+      "opacity": 1.0,
+      "zIndex": 45,
+      "isBackground": false
+    },
+    {
+      "id": "blender-50f440c5b9303739",
+      "name": "机匣散热缝 3 / 面 0",
+      "type": "rectangle",
+      "x": 184.000001,
+      "y": 219.6000474,
+      "width": 3.2910546,
+      "height": 13.16417,
+      "rotation": -164.9999866,
+      "rotationX": 0.0025472,
+      "rotationY": 179.8485778,
+      "color": "#486868",
+      "opacity": 1.0,
+      "zIndex": 46,
+      "isBackground": false
+    },
+    {
+      "id": "blender-7d00da99f767dd3a",
+      "name": "短翼 · 底壳 / 面 0",
+      "type": "triangle",
+      "x": 224.1159807,
+      "y": 259.2283489,
+      "width": 155.0416618,
+      "height": 93.5345462,
+      "rotation": -144.9504948,
+      "rotationX": 73.6034938,
+      "rotationY": 65.2595602,
+      "color": "#355861",
+      "opacity": 1.0,
+      "zIndex": 47,
+      "isBackground": false
+    },
+    {
+      "id": "blender-f546c6ab8c5e9f4f",
+      "name": "短翼 · 底壳 / 面 0",
+      "type": "triangle",
+      "x": 285.3699828,
+      "y": 234.5169253,
+      "width": 136.4626385,
+      "height": 91.5170553,
+      "rotation": -107.7199634,
+      "rotationX": -83.7814865,
+      "rotationY": -38.2681949,
+      "color": "#355861",
+      "opacity": 1.0,
+      "zIndex": 48,
+      "isBackground": false
+    },
+    {
+      "id": "blender-408b4a7dbca4670f",
+      "name": "短翼 · 底壳 / 面 0",
+      "type": "triangle",
+      "x": 225.1021572,
+      "y": 244.2293763,
+      "width": 151.7723737,
+      "height": 84.648451,
+      "rotation": 58.6330775,
+      "rotationX": 78.8123642,
+      "rotationY": 29.0146106,
+      "color": "#355861",
+      "opacity": 1.0,
+      "zIndex": 49,
+      "isBackground": false
+    },
+    {
+      "id": "blender-95fa8bea256eda27",
+      "name": "短翼 · 上翼面 / 面 0",
+      "type": "triangle",
+      "x": 215.3705976,
+      "y": 257.7254269,
+      "width": 121.9514972,
+      "height": 75.5860044,
+      "rotation": -141.7321748,
+      "rotationX": 73.7457838,
+      "rotationY": 69.2975337,
+      "color": "#739d95",
+      "opacity": 1.0,
+      "zIndex": 50,
+      "isBackground": false
+    },
+    {
+      "id": "blender-7bd67c3c6c52b7a7",
+      "name": "短翼 · 上翼面 / 面 0",
+      "type": "triangle",
+      "x": 272.4174617,
+      "y": 235.2586453,
+      "width": 122.0552581,
+      "height": 55.4985901,
+      "rotation": -146.3009101,
+      "rotationX": -80.5784878,
+      "rotationY": -9.1251394,
+      "color": "#739d95",
+      "opacity": 1.0,
+      "zIndex": 51,
+      "isBackground": false
+    },
+    {
+      "id": "blender-6b499f1a87f6230b",
+      "name": "短翼 · 上翼面 / 面 0",
+      "type": "triangle",
+      "x": 219.8323987,
+      "y": 243.2303895,
+      "width": 115.623726,
+      "height": 59.0142967,
+      "rotation": 40.6121394,
+      "rotationX": 73.6647638,
+      "rotationY": 13.0436168,
+      "color": "#739d95",
+      "opacity": 1.0,
+      "zIndex": 52,
+      "isBackground": false
+    },
+    {
+      "id": "blender-14c35cf2f5e960e9",
+      "name": "短翼 · 搪瓷翼尖 / 面 0",
+      "type": "triangle",
+      "x": 199.7346848,
+      "y": 259.8200873,
+      "width": 23.8118679,
+      "height": 15.3229502,
+      "rotation": 160.1828668,
+      "rotationX": 24.8772041,
+      "rotationY": 5.5226923,
+      "color": "#eab890",
+      "opacity": 1.0,
+      "zIndex": 53,
+      "isBackground": false
+    },
+    {
+      "id": "blender-6e652e3db57e2830",
+      "name": "短翼 · 搪瓷翼尖 / 面 0",
+      "type": "triangle",
+      "x": 188.6670751,
+      "y": 259.0338703,
+      "width": 18.5363703,
+      "height": 13.4657758,
+      "rotation": 99.7632203,
+      "rotationX": 21.9755638,
+      "rotationY": -20.0225233,
+      "color": "#eab890",
+      "opacity": 1.0,
+      "zIndex": 54,
+      "isBackground": false
+    },
+    {
+      "id": "blender-e0285dc82eaab5e5",
+      "name": "短翼 · 前缘",
+      "type": "ellipse",
+      "x": 266.9999981,
+      "y": 237.0000476,
+      "width": 93.0000066,
+      "height": 4.0000538,
+      "rotation": 11.0001481,
+      "rotationX": 0.2958011,
+      "rotationY": 0.0444044,
+      "color": "#B6C8AE",
+      "opacity": 1.0,
+      "zIndex": 55,
+      "isBackground": false
+    },
+    {
+      "id": "blender-74410756daec5d7d",
+      "name": "客舱舷窗 · 铜框 1",
+      "type": "ellipse",
+      "x": 355.999999,
+      "y": 218.0000467,
+      "width": 19.0000001,
+      "height": 17.2900006,
+      "rotation": 8.0000013,
+      "rotationX": 0.012197,
+      "rotationY": -0.0083209,
+      "color": "#F6D7A2",
+      "opacity": 1.0,
+      "zIndex": 56,
+      "isBackground": false
+    },
+    {
+      "id": "blender-52b94d15eeff7269",
+      "name": "客舱舷窗 · 玻璃 1",
+      "type": "ellipse",
+      "x": 355.9999996,
+      "y": 218.000048,
+      "width": 14.0000023,
+      "height": 12.2900033,
+      "rotation": 8.0000064,
+      "rotationX": -0.029607,
+      "rotationY": -0.0343952,
+      "color": "#274752",
+      "opacity": 1.0,
+      "zIndex": 57,
+      "isBackground": false
+    },
+    {
+      "id": "blender-ead6dac17fc48f26",
+      "name": "客舱舷窗 · 反光 1",
+      "type": "ellipse",
+      "x": 355.0,
+      "y": 216.0000468,
+      "width": 8.7400008,
+      "height": 2.000004,
+      "rotation": 22.000004,
+      "rotationX": -0.050176,
+      "rotationY": -0.0349893,
+      "color": "#86B9AE",
+      "opacity": 1.0,
+      "zIndex": 58,
+      "isBackground": false
+    },
+    {
+      "id": "blender-bf3dfb5c6749da3c",
+      "name": "客舱舷窗 · 铜框 2",
+      "type": "ellipse",
+      "x": 385.999999,
+      "y": 216.0000475,
+      "width": 17.0000031,
+      "height": 15.4700015,
+      "rotation": 8.0000046,
+      "rotationX": 0.0185824,
+      "rotationY": -0.0126771,
+      "color": "#F6D7A2",
+      "opacity": 1.0,
+      "zIndex": 59,
+      "isBackground": false
+    },
+    {
+      "id": "blender-5a7c6eeec5a9a6f5",
+      "name": "客舱舷窗 · 玻璃 2",
+      "type": "ellipse",
+      "x": 385.999999,
+      "y": 216.0000468,
+      "width": 11.9999996,
+      "height": 10.4700012,
+      "rotation": 7.9999956,
+      "rotationX": 0.0235169,
+      "rotationY": -0.0153332,
+      "color": "#274752",
+      "opacity": 1.0,
+      "zIndex": 60,
+      "isBackground": false
+    },
+    {
+      "id": "blender-7be95ae817213a6d",
+      "name": "客舱舷窗 · 反光 2",
+      "type": "ellipse",
+      "x": 385.0,
+      "y": 214.0000489,
+      "width": 7.8199999,
+      "height": 2.0000054,
+      "rotation": 22.0000501,
+      "rotationX": 0.0982239,
+      "rotationY": 0.0131999,
+      "color": "#86B9AE",
+      "opacity": 1.0,
+      "zIndex": 61,
+      "isBackground": false
+    },
+    {
+      "id": "blender-065e73f7d716f1a4",
+      "name": "客舱舷窗 · 铜框 3",
+      "type": "ellipse",
+      "x": 413.0000019,
+      "y": 212.0000491,
+      "width": 15.0000027,
+      "height": 13.6500044,
+      "rotation": 8.000006,
+      "rotationX": -0.0309592,
+      "rotationY": -0.0372934,
+      "color": "#F6D7A2",
+      "opacity": 1.0,
+      "zIndex": 62,
+      "isBackground": false
+    },
+    {
+      "id": "blender-b9c833cbcdd82156",
+      "name": "客舱舷窗 · 玻璃 3",
+      "type": "ellipse",
+      "x": 413.0000019,
+      "y": 212.0000484,
+      "width": 9.9999985,
+      "height": 8.6500016,
+      "rotation": 8.0000119,
+      "rotationX": 0.0383707,
+      "rotationY": -0.0247849,
+      "color": "#274752",
+      "opacity": 1.0,
+      "zIndex": 63,
+      "isBackground": false
+    },
+    {
+      "id": "blender-c0ee3140a1ca2421",
+      "name": "客舱舷窗 · 反光 3",
+      "type": "ellipse",
+      "x": 411.9999981,
+      "y": 210.0000485,
+      "width": 6.8999952,
+      "height": 2.0000038,
+      "rotation": 22.0000611,
+      "rotationX": 0.0926132,
+      "rotationY": 0.0094653,
+      "color": "#86B9AE",
+      "opacity": 1.0,
+      "zIndex": 64,
+      "isBackground": false
+    },
+    {
+      "id": "blender-c7485ad6e47b70d9",
+      "name": "航邮徽记 · 信封 / 面 0",
+      "type": "rectangle",
+      "x": 257.9999995,
+      "y": 219.000048,
+      "width": 25.0365379,
+      "height": 14.6046458,
+      "rotation": 173.0000003,
+      "rotationX": -0.0114139,
+      "rotationY": 179.9950947,
+      "color": "#ffe9bf",
+      "opacity": 1.0,
+      "zIndex": 65,
+      "isBackground": false
+    },
+    {
+      "id": "blender-478f6d6085f588af",
+      "name": "航邮徽记 · 封口 / 面 0",
+      "type": "triangle",
+      "x": 258.5077616,
+      "y": 216.7831609,
+      "width": 25.453348,
+      "height": 11.3950796,
+      "rotation": -172.7108844,
+      "rotationX": 13.7368423,
+      "rotationY": 8.2495266,
+      "color": "#ca8765",
+      "opacity": 1.0,
+      "zIndex": 66,
+      "isBackground": false
+    },
+    {
+      "id": "blender-bf328dab813d4b1d",
+      "name": "航邮徽记 · 飞羽 1 / 面 0",
+      "type": "rectangle",
+      "x": 236.9999993,
+      "y": 216.0000488,
+      "width": 16.1894747,
+      "height": 2.1585989,
+      "rotation": 173.0000001,
+      "rotationX": 0.0887443,
+      "rotationY": 179.9768927,
+      "color": "#ffe9bf",
+      "opacity": 1.0,
+      "zIndex": 67,
+      "isBackground": false
+    },
+    {
+      "id": "blender-4c6f3ace7d9bb70e",
+      "name": "航邮徽记 · 飞羽 2 / 面 0",
+      "type": "rectangle",
+      "x": 238.9999986,
+      "y": 221.0000472,
+      "width": 13.1836771,
+      "height": 2.1972854,
+      "rotation": 172.9999964,
+      "rotationX": -0.1428433,
+      "rotationY": 179.9938574,
+      "color": "#ffe9bf",
+      "opacity": 1.0,
+      "zIndex": 68,
+      "isBackground": false
+    },
+    {
+      "id": "blender-92d45d41b6614d1c",
+      "name": "驾驶舱 · 铜质舱沿",
+      "type": "ellipse",
+      "x": 327.0000005,
+      "y": 191.000048,
+      "width": 136.9999988,
+      "height": 22.0000011,
+      "rotation": -1.9999996,
+      "rotationX": -0.0091083,
+      "rotationY": -0.0011382,
+      "color": "#C3A580",
+      "opacity": 1.0,
+      "zIndex": 69,
+      "isBackground": false
+    },
+    {
+      "id": "blender-7dd9454f022f00b7",
+      "name": "驾驶舱 · 凹槽",
+      "type": "ellipse",
+      "x": 326.0000014,
+      "y": 190.0000476,
+      "width": 128.0000042,
+      "height": 16.0000051,
+      "rotation": -2.0000003,
+      "rotationX": 0.0452157,
+      "rotationY": -0.0072626,
+      "color": "#2C454A",
+      "opacity": 1.0,
+      "zIndex": 70,
+      "isBackground": false
+    },
+    {
+      "id": "blender-3a0993a7753fb00e",
+      "name": "驾驶椅 · 坐垫",
+      "type": "ellipse",
+      "x": 313.9999998,
+      "y": 186.0000479,
+      "width": 35.0000002,
+      "height": 10.0000003,
+      "rotation": 4.9999987,
+      "rotationX": -0.0139199,
+      "rotationY": -0.0053281,
+      "color": "#B86447",
+      "opacity": 1.0,
+      "zIndex": 71,
+      "isBackground": false
+    },
+    {
+      "id": "blender-424d9980179e8126",
+      "name": "驾驶椅 · 靠背 / 面 0",
+      "type": "rectangle",
+      "x": 302.0000002,
+      "y": 176.0000473,
+      "width": 15.6555241,
+      "height": 24.0051339,
+      "rotation": 162.9999965,
+      "rotationX": 0.0074721,
+      "rotationY": 179.9741316,
+      "color": "#97503e",
+      "opacity": 1.0,
+      "zIndex": 72,
+      "isBackground": false
+    },
+    {
+      "id": "blender-a7337f98d7abdac9",
+      "name": "驾驶椅 · 包边头枕",
+      "type": "ellipse",
+      "x": 301.0000002,
+      "y": 165.0000472,
+      "width": 23.0000007,
+      "height": 12.0000021,
+      "rotation": 12.9999992,
+      "rotationX": -0.0160951,
+      "rotationY": -0.0137722,
+      "color": "#DCA274",
+      "opacity": 1.0,
+      "zIndex": 73,
+      "isBackground": false
+    },
+    {
+      "id": "blender-5c22132e7575f1ac",
+      "name": "驾驶椅 · 扶手",
+      "type": "ellipse",
+      "x": 313.9999998,
+      "y": 179.000047,
+      "width": 18.0000001,
+      "height": 5.000001,
+      "rotation": 8.0000015,
+      "rotationX": 0.0371684,
+      "rotationY": -0.0049092,
+      "color": "#DCA274",
+      "opacity": 1.0,
+      "zIndex": 74,
+      "isBackground": false
+    },
+    {
+      "id": "blender-9f464cc86980ef94",
+      "name": "驾驶舱 · 仪表罩 / 面 0",
+      "type": "triangle",
+      "x": 366.2344455,
+      "y": 181.7253472,
+      "width": 26.6468219,
+      "height": 10.6515967,
+      "rotation": -43.37485,
+      "rotationX": -42.2522685,
+      "rotationY": 14.8978584,
+      "color": "#486565",
+      "opacity": 1.0,
+      "zIndex": 75,
+      "isBackground": false
+    },
+    {
+      "id": "blender-f82ed76f299f132f",
+      "name": "驾驶舱 · 仪表罩 / 面 0",
+      "type": "triangle",
+      "x": 356.8148631,
+      "y": 183.7347797,
+      "width": 32.1341869,
+      "height": 21.2282802,
+      "rotation": -9.777967,
+      "rotationX": 55.5475459,
+      "rotationY": -37.7787528,
+      "color": "#486565",
+      "opacity": 1.0,
+      "zIndex": 76,
+      "isBackground": false
+    },
+    {
+      "id": "blender-cd670e498c06f05f",
+      "name": "驾驶舱 · 仪表指示线 / 面 0",
+      "type": "rectangle",
+      "x": 361.0000002,
+      "y": 180.0000472,
+      "width": 13.1836735,
+      "height": 2.1972802,
+      "rotation": -177.9999987,
+      "rotationX": 0.0651993,
+      "rotationY": 179.99146,
+      "color": "#b6d7bf",
+      "opacity": 1.0,
+      "zIndex": 77,
+      "isBackground": false
+    },
+    {
+      "id": "blender-c8806e5e2a19b2f7",
+      "name": "舱盖 · 整体窗框 / 面 0",
+      "type": "triangle",
+      "x": 348.6401055,
+      "y": 183.4957181,
+      "width": 156.9317484,
+      "height": 98.8378092,
+      "rotation": -3.4326186,
+      "rotationX": -77.6440699,
+      "rotationY": -28.2077726,
+      "color": "#334f55",
+      "opacity": 1.0,
+      "zIndex": 78,
+      "isBackground": false
+    },
+    {
+      "id": "blender-ce9bb8737795969c",
+      "name": "舱盖 · 整体窗框 / 面 0",
+      "type": "triangle",
+      "x": 353.771609,
+      "y": 155.5154401,
+      "width": 53.1782136,
+      "height": 12.7064537,
+      "rotation": -55.103361,
+      "rotationX": 45.3671051,
+      "rotationY": -61.0856269,
+      "color": "#334f55",
+      "opacity": 1.0,
+      "zIndex": 79,
+      "isBackground": false
+    },
+    {
+      "id": "blender-0728e0914b39cebf",
+      "name": "舱盖 · 整体窗框 / 面 0",
+      "type": "triangle",
+      "x": 311.7433264,
+      "y": 141.4998483,
+      "width": 44.4263525,
+      "height": 5.696189,
+      "rotation": -0.0,
+      "rotationX": -57.2481441,
+      "rotationY": -6.1545821,
+      "color": "#334f55",
+      "opacity": 1.0,
+      "zIndex": 80,
+      "isBackground": false
+    },
+    {
+      "id": "blender-890b289e913fe5d5",
+      "name": "舱盖 · 整体窗框 / 面 0",
+      "type": "triangle",
+      "x": 273.4967972,
+      "y": 155.7520685,
+      "width": 43.0446735,
+      "height": 5.884307,
+      "rotation": 48.5598685,
+      "rotationX": -22.4692569,
+      "rotationY": -29.8567949,
+      "color": "#334f55",
+      "opacity": 1.0,
+      "zIndex": 81,
+      "isBackground": false
+    },
+    {
+      "id": "blender-0fcec706ac378ac1",
+      "name": "舱盖 · 整体窗框 / 面 0",
+      "type": "triangle",
+      "x": 287.8606178,
+      "y": 177.4773698,
+      "width": 143.5037019,
+      "height": 97.8884447,
+      "rotation": 51.1209156,
+      "rotationX": 79.6278555,
+      "rotationY": 16.5620621,
+      "color": "#334f55",
+      "opacity": 1.0,
+      "zIndex": 82,
+      "isBackground": false
+    },
+    {
+      "id": "blender-ce45167f9b56b495",
+      "name": "舱盖 · 整体窗框 / 面 0",
+      "type": "triangle",
+      "x": 332.5220802,
+      "y": 150.5055643,
+      "width": 92.3418204,
+      "height": 24.6289249,
+      "rotation": -28.0767759,
+      "rotationX": 45.6753165,
+      "rotationY": -33.7177574,
+      "color": "#334f55",
+      "opacity": 1.0,
+      "zIndex": 83,
+      "isBackground": false
+    },
+    {
+      "id": "blender-5e1eff7a6a7084f5",
+      "name": "舱盖 · 整体窗框 / 面 0",
+      "type": "triangle",
+      "x": 303.5741235,
+      "y": 157.7432897,
+      "width": 127.8334471,
+      "height": 69.1084964,
+      "rotation": -1.0498782,
+      "rotationX": 64.5282982,
+      "rotationY": -27.0060568,
+      "color": "#334f55",
+      "opacity": 1.0,
+      "zIndex": 84,
+      "isBackground": false
+    },
+    {
+      "id": "blender-7705ff350a97c274",
+      "name": "舱盖 · 青瓷玻璃 / 面 0",
+      "type": "triangle",
+      "x": 337.422815,
+      "y": 173.2419759,
+      "width": 135.419486,
+      "height": 75.2146049,
+      "rotation": -1.0432671,
+      "rotationX": -65.8991897,
+      "rotationY": -25.8951495,
+      "color": "#478b91",
+      "opacity": 1.0,
+      "zIndex": 85,
+      "isBackground": false
+    },
+    {
+      "id": "blender-4dbb7a117a9773ba",
+      "name": "舱盖 · 青瓷玻璃 / 面 0",
+      "type": "triangle",
+      "x": 332.5246665,
+      "y": 149.7578514,
+      "width": 44.1829033,
+      "height": 10.1955206,
+      "rotation": -40.5998118,
+      "rotationX": 62.3625445,
+      "rotationY": -50.2257046,
+      "color": "#478b91",
+      "opacity": 1.0,
+      "zIndex": 86,
+      "isBackground": false
+    },
+    {
+      "id": "blender-38ba36553dc8ed24",
+      "name": "舱盖 · 青瓷玻璃 / 面 0",
+      "type": "triangle",
+      "x": 293.2689714,
+      "y": 149.4934263,
+      "width": 40.7513311,
+      "height": 8.7130858,
+      "rotation": 40.5385274,
+      "rotationX": 62.2230581,
+      "rotationY": 25.6310383,
+      "color": "#478b91",
+      "opacity": 1.0,
+      "zIndex": 87,
+      "isBackground": false
+    },
+    {
+      "id": "blender-fd34703b27f18a3a",
+      "name": "舱盖 · 青瓷玻璃 / 面 0",
+      "type": "triangle",
+      "x": 267.0125124,
+      "y": 172.7210072,
+      "width": 36.1485415,
+      "height": 9.6611033,
+      "rotation": 93.4535748,
+      "rotationX": 27.6176507,
+      "rotationY": 66.2860145,
+      "color": "#478b91",
+      "opacity": 1.0,
+      "zIndex": 88,
+      "isBackground": false
+    },
+    {
+      "id": "blender-b223835ede71249f",
+      "name": "舱盖 · 青瓷玻璃 / 面 0",
+      "type": "triangle",
+      "x": 310.1980888,
+      "y": 159.0090548,
+      "width": 103.5775532,
+      "height": 46.8732686,
+      "rotation": 25.8672257,
+      "rotationX": -47.90492,
+      "rotationY": -41.7049457,
+      "color": "#478b91",
+      "opacity": 1.0,
+      "zIndex": 89,
+      "isBackground": false
+    },
+    {
+      "id": "blender-de59e0daa19e89a9",
+      "name": "舱盖 · 青瓷玻璃 / 面 0",
+      "type": "triangle",
+      "x": 281.7604651,
+      "y": 161.7342075,
+      "width": 69.1484408,
+      "height": 20.3416885,
+      "rotation": 53.0927783,
+      "rotationX": 37.7690624,
+      "rotationY": 24.5382619,
+      "color": "#478b91",
+      "opacity": 1.0,
+      "zIndex": 90,
+      "isBackground": false
+    },
+    {
+      "id": "blender-89e94946558c9d5e",
+      "name": "舱盖 · 天光倒影 / 面 0",
+      "type": "triangle",
+      "x": 310.4276796,
+      "y": 150.273913,
+      "width": 42.8484969,
+      "height": 20.1377566,
+      "rotation": 35.7080716,
+      "rotationX": -57.886266,
+      "rotationY": -56.6684344,
+      "color": "#94cec0",
+      "opacity": 1.0,
+      "zIndex": 91,
+      "isBackground": false
+    },
+    {
+      "id": "blender-228fd94010505ff9",
+      "name": "舱盖 · 天光倒影 / 面 0",
+      "type": "triangle",
+      "x": 294.0164233,
+      "y": 150.2447378,
+      "width": 39.3739554,
+      "height": 7.6208181,
+      "rotation": 40.418339,
+      "rotationX": 63.6542409,
+      "rotationY": 26.8516529,
+      "color": "#94cec0",
+      "opacity": 1.0,
+      "zIndex": 92,
+      "isBackground": false
+    },
+    {
+      "id": "blender-b8d2d2d1f1939d6d",
+      "name": "舱盖 · 天光倒影 / 面 0",
+      "type": "triangle",
+      "x": 277.1969949,
+      "y": 162.7626338,
+      "width": 32.7561948,
+      "height": 17.6277019,
+      "rotation": 35.0662816,
+      "rotationX": -34.7619002,
+      "rotationY": -48.6500255,
+      "color": "#94cec0",
+      "opacity": 1.0,
+      "zIndex": 93,
+      "isBackground": false
+    },
+    {
+      "id": "blender-052235ffa4492da7",
+      "name": "舱盖 · 天光倒影 / 面 0",
+      "type": "triangle",
+      "x": 292.5706127,
+      "y": 156.2324619,
+      "width": 42.2008835,
+      "height": 20.4550139,
+      "rotation": -150.6971934,
+      "rotationX": 56.9844358,
+      "rotationY": 50.3067486,
+      "color": "#94cec0",
+      "opacity": 1.0,
+      "zIndex": 94,
+      "isBackground": false
+    },
+    {
+      "id": "blender-45e62766a9014ba4",
+      "name": "舱盖 · 海湾倒影 / 面 0",
+      "type": "triangle",
+      "x": 286.5548113,
+      "y": 183.7346146,
+      "width": 58.3504393,
+      "height": 20.9770307,
+      "rotation": -140.3203135,
+      "rotationX": 65.8080249,
+      "rotationY": 57.0986386,
+      "color": "#3d7883",
+      "opacity": 1.0,
+      "zIndex": 95,
+      "isBackground": false
+    },
+    {
+      "id": "blender-ec072e2f28dc2a67",
+      "name": "舱盖 · 海湾倒影 / 面 0",
+      "type": "triangle",
+      "x": 292.4636122,
+      "y": 175.5060403,
+      "width": 51.4458803,
+      "height": 13.9326124,
+      "rotation": 35.8363897,
+      "rotationX": -74.2561697,
+      "rotationY": -49.9142121,
+      "color": "#3d7883",
+      "opacity": 1.0,
+      "zIndex": 96,
+      "isBackground": false
+    },
+    {
+      "id": "blender-9fd15be65b45f4d5",
+      "name": "舱盖 · 海湾倒影 / 面 0",
+      "type": "triangle",
+      "x": 278.1171778,
+      "y": 180.7153761,
+      "width": 64.6867117,
+      "height": 40.9559387,
+      "rotation": 93.0136934,
+      "rotationX": 76.3998342,
+      "rotationY": 59.9731117,
+      "color": "#3d7883",
+      "opacity": 1.0,
+      "zIndex": 97,
+      "isBackground": false
+    },
+    {
+      "id": "blender-5c5aeae0304e9494",
+      "name": "舱盖 · 高光",
+      "type": "ellipse",
+      "x": 297.0000005,
+      "y": 152.0000459,
+      "width": 20.9999997,
+      "height": 3.0000012,
+      "rotation": 18.0000054,
+      "rotationX": -0.026837,
+      "rotationY": -0.0131648,
+      "color": "#E3F1D4",
+      "opacity": 1.0,
+      "zIndex": 98,
+      "isBackground": false
+    },
+    {
+      "id": "blender-4855440e50557005",
+      "name": "舱盖 · 前窗框 / 面 0",
+      "type": "rectangle",
+      "x": 348.9999998,
+      "y": 171.0000455,
+      "width": 4.1224393,
+      "height": 40.1937383,
+      "rotation": 144.0000292,
+      "rotationX": -0.049888,
+      "rotationY": 179.9140907,
+      "color": "#365f67",
+      "opacity": 1.0,
+      "zIndex": 99,
+      "isBackground": false
+    },
+    {
+      "id": "blender-e351f8737e351f3b",
+      "name": "舱盖 · 铜质下沿 / 面 0",
+      "type": "rectangle",
+      "x": 324.000001,
+      "y": 192.0000467,
+      "width": 135.1991666,
+      "height": 5.0447754,
+      "rotation": -178.4999906,
+      "rotationX": 0.2007617,
+      "rotationY": 179.9977682,
+      "color": "#d7bc8d",
+      "opacity": 1.0,
+      "zIndex": 100,
+      "isBackground": false
+    },
+    {
+      "id": "blender-f66823302e0082fd",
+      "name": "舱盖轴承",
+      "type": "ellipse",
+      "x": 389.000001,
+      "y": 195.0000454,
+      "width": 15.0,
+      "height": 15.0000004,
+      "rotation": 0.0,
+      "rotationX": 0.0,
+      "rotationY": 0.0,
+      "color": "#324C51",
+      "opacity": 1.0,
+      "zIndex": 101,
+      "isBackground": false
+    },
+    {
+      "id": "blender-8beb1c52f5cd3456",
+      "name": "轴承 · 铜盖",
+      "type": "ellipse",
+      "x": 389.000001,
+      "y": 195.0000457,
+      "width": 8.0000019,
+      "height": 8.0000002,
+      "rotation": 0.0,
+      "rotationX": 0.0,
+      "rotationY": 0.0,
+      "color": "#E4BD7E",
+      "opacity": 1.0,
+      "zIndex": 102,
+      "isBackground": false
+    },
+    {
+      "id": "blender-888a012b2b9f59da",
+      "name": "开启指示灯 · 底座",
+      "type": "ellipse",
+      "x": 411.9999981,
+      "y": 185.0000459,
+      "width": 23.0000006,
+      "height": 11.0000042,
+      "rotation": 6.000001,
+      "rotationX": 0.0488922,
+      "rotationY": -0.0173713,
+      "color": "#365355",
+      "opacity": 1.0,
+      "zIndex": 103,
+      "isBackground": false
+    },
+    {
+      "id": "blender-1a3e37b3e842fc29",
+      "name": "开启指示灯 · 灯罩",
+      "type": "ellipse",
+      "x": 411.9999981,
+      "y": 184.0000457,
+      "width": 16.0000041,
+      "height": 6.0000076,
+      "rotation": 6.0000042,
+      "rotationX": -0.0877118,
+      "rotationY": -0.0438387,
+      "color": "#65887C",
+      "opacity": 1.0,
+      "zIndex": 104,
+      "isBackground": false
+    },
+    {
+      "id": "blender-e1453964cef8c9d9",
+      "name": "状态灯 · 玉绿",
+      "type": "ellipse",
+      "x": 411.9999981,
+      "y": 184.0000454,
+      "width": 17.0000008,
+      "height": 7.0000027,
+      "rotation": 6.0000037,
+      "rotationX": -0.04957,
+      "rotationY": -0.0267802,
+      "color": "#82FFC1",
+      "opacity": 1.0,
+      "zIndex": 105,
+      "isBackground": false
+    },
+    {
+      "id": "blender-52c75a63674898c5",
+      "name": "状态灯 · 高光",
+      "type": "ellipse",
+      "x": 411.0000038,
+      "y": 183.0000452,
+      "width": 9.0000046,
+      "height": 2.0000041,
+      "rotation": 6.0000088,
+      "rotationX": -0.1147162,
+      "rotationY": -0.0384477,
+      "color": "#EDFFDC",
+      "opacity": 1.0,
+      "zIndex": 106,
+      "isBackground": false
+    }
+  ],
+  "meta": {
+    "sourceType": "json",
+    "sourceName": "月港 · 开舱检查",
+    "warnings": [
+      "不透明色面外扩 0.45px 防细缝，顶点位移上限 0.6px；外轮廓也会有微小变化。",
+      "单图仿射使用 qx 的 Z-X-Y 三轴投影契约；混合轴真机显示与裁切待验。",
+      "按投影重叠与面深度排序；发现 0 对相交面、0 次层序循环，回退顺序仍可能需要拆面/调整。",
+      "颜色为材质基础色/逐面近似光照；程序纹理、金属反射、体积雾与 Cycles 画面不会原样保留。"
+    ]
+  },
+  "library": {},
+  "layers": [
+    {
+      "kind": "group",
+      "id": "hangar",
+      "name": "月港 · 晨班泊位",
+      "visible": true,
+      "locked": false,
+      "children": [
+        {
+          "kind": "element",
+          "id": "blender-528be7c7c6be3bcb",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-efc0e8d9185541ca",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-b289d98e865f3a02",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-4ee80a52d7d0bcd6",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-e0e464c1d9e493c0",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-dda47629bd703ea9",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-6dfd2b219478fd05",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-e285cbc3478bc2fb",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-b00f8e12f4c1d881",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-c3caae27099d3d2a",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-69475e45d759c4cc",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-02ca3dd40b9ebca3",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-c4cc67a13577061c",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-dc950201b282929f",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-81ef937bf3866549",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-e4aac616a6b895b6",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-d23ad7a17db05492",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-ace034c0785126c2",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-af2c9c8ec9370a43",
+          "visible": true,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "id": "airframe",
+      "name": "邮艇 · 机身与起落架",
+      "visible": true,
+      "locked": false,
+      "children": [
+        {
+          "kind": "element",
+          "id": "blender-f17acfe199df0e24",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-cb334af3372a2efd",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-c787dead13c8291c",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-fa2eff597051c2ea",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-e75c0271f19f5667",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-f5946e3259e3f987",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-d38030010962da03",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-b944ad5f83260d18",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-f33643eb1c7e69a7",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-d2dc2be7813a8b9f",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-563c241665d5393e",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-f6d9a96ffd792b09",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-7de41750ffb4531e",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-667c926c301395b5",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-4673a15799ecbf3b",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-91c4e1f53e071b7b",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-b2f30553bb3d6657",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-0eff1d1992077e81",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-0b94b8dc5e8d84f1",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-ccf1331f29a30c89",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-cb553c766e4647b1",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-99bf343b8191221b",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-44602714195e7ede",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-edaa6870d2498f58",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-717eeb26e585b7aa",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-ac9b19be7710353e",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-93fae3baa83f2910",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-50f440c5b9303739",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-7d00da99f767dd3a",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-f546c6ab8c5e9f4f",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-408b4a7dbca4670f",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-95fa8bea256eda27",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-7bd67c3c6c52b7a7",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-6b499f1a87f6230b",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-14c35cf2f5e960e9",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-6e652e3db57e2830",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-e0285dc82eaab5e5",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-74410756daec5d7d",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-52b94d15eeff7269",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-ead6dac17fc48f26",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-bf3dfb5c6749da3c",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-5a7c6eeec5a9a6f5",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-7be95ae817213a6d",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-065e73f7d716f1a4",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-b9c833cbcdd82156",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-c0ee3140a1ca2421",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-c7485ad6e47b70d9",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-478f6d6085f588af",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-bf328dab813d4b1d",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-4c6f3ace7d9bb70e",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-92d45d41b6614d1c",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-7dd9454f022f00b7",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-3a0993a7753fb00e",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-424d9980179e8126",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-a7337f98d7abdac9",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-5c22132e7575f1ac",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-9f464cc86980ef94",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-f82ed76f299f132f",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-cd670e498c06f05f",
+          "visible": true,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "id": "canopy",
+      "name": "座舱盖",
+      "visible": true,
+      "locked": false,
+      "children": [
+        {
+          "kind": "element",
+          "id": "blender-c8806e5e2a19b2f7",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-ce9bb8737795969c",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-0728e0914b39cebf",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-890b289e913fe5d5",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-0fcec706ac378ac1",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-ce45167f9b56b495",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-5e1eff7a6a7084f5",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-7705ff350a97c274",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-4dbb7a117a9773ba",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-38ba36553dc8ed24",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-fd34703b27f18a3a",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-b223835ede71249f",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-de59e0daa19e89a9",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-89e94946558c9d5e",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-228fd94010505ff9",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-b8d2d2d1f1939d6d",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-052235ffa4492da7",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-45e62766a9014ba4",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-ec072e2f28dc2a67",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-9fd15be65b45f4d5",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-5c5aeae0304e9494",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-4855440e50557005",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-e351f8737e351f3b",
+          "visible": true,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "id": "hardware",
+      "name": "铰链与信号灯座",
+      "visible": true,
+      "locked": false,
+      "children": [
+        {
+          "kind": "element",
+          "id": "blender-f66823302e0082fd",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-8beb1c52f5cd3456",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-888a012b2b9f59da",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-1a3e37b3e842fc29",
+          "visible": true,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "id": "lamp",
+      "name": "舱盖开启指示灯",
+      "visible": true,
+      "locked": false,
+      "children": [
+        {
+          "kind": "element",
+          "id": "blender-e1453964cef8c9d9",
+          "visible": true,
+          "locked": false
+        },
+        {
+          "kind": "element",
+          "id": "blender-52c75a63674898c5",
+          "visible": true,
+          "locked": false
+        }
+      ]
+    }
+  ],
+  "spine": {
+    "animation": "开舱检查",
+    "origin": [
+      389,
+      195
+    ],
+    "loop": true,
+    "bindings": [
+      {
+        "layerId": "canopy",
+        "bone": "hinge"
+      },
+      {
+        "layerId": "lamp",
+        "slot": "ready",
+        "attachment": "light"
+      }
+    ],
+    "skeleton": {
+      "skeleton": {
+        "spine": "4.2.00"
+      },
+      "bones": [
+        {
+          "name": "root"
+        },
+        {
+          "name": "hinge",
+          "parent": "root"
+        }
+      ],
+      "slots": [
+        {
+          "name": "ready",
+          "bone": "root"
+        }
+      ],
+      "animations": {
+        "开舱检查": {
+          "bones": {
+            "hinge": {
+              "rotate": [
+                {
+                  "value": 0
+                },
+                {
+                  "time": 0.35,
+                  "value": 0
+                },
+                {
+                  "time": 1.1,
+                  "value": -42
+                },
+                {
+                  "time": 2.35,
+                  "value": -42
+                },
+                {
+                  "time": 3.1,
+                  "value": 0
+                },
+                {
+                  "time": 3.6,
+                  "value": 0
+                }
+              ]
+            }
+          },
+          "slots": {
+            "ready": {
+              "attachment": [
+                {
+                  "name": null
+                },
+                {
+                  "time": 1.1,
+                  "name": "light"
+                },
+                {
+                  "time": 2.35,
+                  "name": null
+                }
+              ]
+            }
+          }
+        }
+      },
+      "skins": [
+        {
+          "name": "default",
+          "attachments": {
+            "ready": {
+              "light": {
+                "type": "region",
+                "width": 11,
+                "height": 8
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

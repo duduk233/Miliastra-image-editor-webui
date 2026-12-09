@@ -7,6 +7,7 @@ import { rotationMatrix } from "./rotation";
 import { layerIndex, layersOf, type LayerCommand, type LayerInsertion } from "./sceneLayers";
 import { parseLuaMaskPatch, type LuaMask } from "./luaMask";
 import type { CanvasMask, SceneDocument, SceneElement, ShapeType, SourceType, TextBoxSettings } from "./App";
+import type { KeyEdit } from './spineMotion';
 import {
   imageUrl, listLibraryAssetCategories, loadLibraryCatalog, loadSpriteMeta, queryLibraryAssetIds, scopeLibraryAssetIds, searchLibraryAssets,
   type AssetSearchOptions, type LibraryCatalogState
@@ -94,6 +95,9 @@ export type PreviewOptions = {
 type EditResult = { ok: boolean; error?: string; count?: number };
 
 export type EditorBridge = {
+  setSpine(motion: NonNullable<SceneDocument['spine']> | null): Promise<void>;
+  editSpine(target: 'bones' | 'slots', name: string, property: string, edits: KeyEdit[]): Promise<void>;
+  sampleSpine(time: number): Promise<unknown>;
   getScene(): SceneDocument;
   addElements(inputs: AddElementInput[], replace: boolean, select: boolean, insertion?: LayerInsertion): EditResult & { elements?: SceneElement[] };
   editLayers(command: LayerCommand): EditResult & { ids?: string[] };
@@ -477,7 +481,7 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
     {
       name: "get_editor_guide",
       title: "WebMCP editor guide",
-      description: "Start here for the current editor's read capabilities, example tool calls, and preview and export requirements.",
+      description: "Start here for editor tools, layer animation authoring with Spine JSON, example calls, preview and export.",
       annotations: { readOnlyHint: true },
       inputSchema: { type: "object", properties: {} }
     },
@@ -485,6 +489,25 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
       ok: true,
       docsUrl: WEBMCP_GUIDE_URL,
       scope: "Read tools cover this tab's scene and the published asset catalogs. Selection, zoom, the viewing backdrop and undo history are editor view or session state.",
+      spine: 'Use set_spine_animation to bind groups, edit_spine_keys to patch keys, and sample_spine_pose({time:0.75}) to seek and inspect their transforms.',
+      spineWorkflow: {
+        inspect: 'Call get_layers({}) for existing group IDs and get_scene({includeLibrary:false,limit:1}) for scene.spine and canvas size. Read existing bindings and source keys before editing.',
+        format: 'scene.spine.skeleton is the Spine 3.8 or 4.2 JSON document. The editor stores the chosen animation name, loop flag, origin and layer bindings alongside it. Each layerId identifies a group. Bind to a bone for motion or to a slot plus attachment name for artwork switching.',
+        coordinates: 'origin is the skeleton origin in setup canvas pixels from the top left. Spine local Y points up. In the creation example the hinge has zero local offset, so origin is the hinge position. Determine it from the artwork or ask for the pivot if ambiguous.',
+        create: 'When there is no motion, create it directly with set_spine_animation. Adapt the example group ID, pivot and keys to the current artwork. This tool replaces the whole motion. For an existing rig preserve its other clips, slots and bindings.',
+        createExample: {tool:'set_spine_animation', args:{motion:{
+          animation:'open-close', origin:[389,195], loop:true, bindings:[{layerId:'canopy',bone:'hinge'}],
+          skeleton:{skeleton:{spine:'4.2.00'},bones:[{name:'hinge'}],animations:{'open-close':{bones:{hinge:{rotate:[
+            {value:0},{time:1,value:-42},{time:2,value:-42},{time:3,value:0}
+          ]}}}}}
+        }}},
+        edit: 'On the animated shuttle demo, edit the two existing hold keys in one call. Discover the times and bone names again for any other scene.',
+        editExample: {tool:'edit_spine_keys', args:{target:'bones',name:'hinge',property:'rotate',edits:[
+          {time:1.1,key:{value:-55}},{time:2.35,key:{value:-55}}
+        ]}},
+        verifyExample: {tool:'sample_spine_pose', args:{time:1.5}},
+        verify: 'Inspect the pose returned for the bound layer ID and view the canvas at that time. get_canvas_preview renders the setup artwork. export_scene({format:"json"}) preserves the full editable scene. Use format:"lua" for game playback.'
+      },
       queries: [
         { tool: "get_layers", args: {}, purpose: "Inspect groups, parent IDs, stacking and inherited visibility/locking before tree edits." },
         {
@@ -748,12 +771,39 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
       if (args.summary === true) return { canvas: scene.canvas, meta: scene.meta, elementCount: scene.elements.length };
       const hasQuery = Object.keys(queryProperties).some((key) => args[key] !== undefined);
       const page = hasQuery ? queryElements(scene, args, scene.elements.length) : null;
-      return { canvas: scene.canvas, meta: scene.meta, layers: layersOf(scene), elements: page?.elements ?? scene.elements,
+      return { canvas: scene.canvas, meta: scene.meta, ...(scene.spine ? {spine:scene.spine} : {}), layers: layersOf(scene), elements: page?.elements ?? scene.elements,
         ...(args.includeLibrary !== false ? { library: scene.library } : {}),
         ...(page ? { pagination: { ...page, elements: undefined } } : {}) };
     }
   );
 
+  register({name:'set_spine_animation', title:'Set Spine animation',
+    description:'Bind a Spine 3.8 or 4.2 skeleton to existing layer groups. Supply the original skeleton JSON, animation name, bindings [{layerId,bone} or {layerId,slot,attachment?}], optional origin [canvasX,canvasY], loop. Null removes the animation. Validates before committing one undo step.',
+    inputSchema:{type:'object',required:['motion'],properties:{motion:{
+      type:['object','null'], required:['skeleton','animation','bindings'], properties:{
+        skeleton:{type:'object',required:['skeleton','bones','animations'],description:'Spine JSON including skeleton.spine (3.8 or 4.2), setup bones and named animations.'},
+        animation:{type:'string',description:'An existing name in skeleton.animations.'},
+        bindings:{type:'array',minItems:1,items:{type:'object',required:['layerId'],oneOf:[{required:['bone']},{required:['slot']}],properties:{
+          layerId:{type:'string',description:'Existing group ID returned by get_layers.'}, bone:{type:'string'},slot:{type:'string'},
+          attachment:{type:'string',description:'Slot attachment represented by this group.'},alphaTarget:{enum:['opacity','fillAmount']},
+          offset:{type:'array',minItems:2,maxItems:2,items:{type:'number'},description:'Canvas-pixel offset preserved on a copied binding.'}
+        }}},
+        origin:{type:'array',minItems:2,maxItems:2,items:{type:'number'},description:'Setup canvas X,Y in pixels, default canvas centre.'},
+        scale:{type:'number',exclusiveMinimum:0},loop:{type:'boolean',default:true}
+      }
+    }}}}, async (bridge,args)=>{
+    if (args.motion!==null && (typeof args.motion!=='object' || Array.isArray(args.motion))) throw new Error('Expected a motion or null');
+    await bridge.setSpine(structuredClone(args.motion) as NonNullable<SceneDocument['spine']> | null); return {ok:true};
+  });
+  register({name:'edit_spine_keys',title:'Edit existing Spine keys',description:'Patch keys on a single bone or slot track in the selected clip. Uses source fields (4.2 rotate: value, 3.8 rotate: angle). Times are seconds. Preserves other fields and commits one undo step.',
+    inputSchema:{type:'object',required:['target','name','property','edits'],properties:{target:{enum:['bones','slots']},name:{type:'string'},property:{type:'string'},edits:{type:'array',items:{type:'object',required:['time','key'],properties:{time:{type:'number'},key:{type:'object'}}}}}}}, async (bridge,args)=>{
+    const motion=bridge.getScene().spine;
+    if (!motion || (args.target!=='bones' && args.target!=='slots')) throw new Error('Expected a bound animation and bones or slots');
+    await bridge.editSpine(args.target,String(args.name),String(args.property),args.edits as KeyEdit[]);
+    return {ok:true};
+  });
+  register({name:'sample_spine_pose', title:'Sample Spine pose',description:'Seek the editor without firing events. Returns layer IDs, canvas-centred Y-up matrices [a,b,c,d,tx,ty], RGBA multipliers, visible and draw-order index in each pose row.',
+    inputSchema:{type:'object',required:['time'],properties:{time:{type:'number',minimum:0}}}}, (bridge,args)=>bridge.sampleSpine(Number(args.time)));
   register(
     {
       name: "list_elements",

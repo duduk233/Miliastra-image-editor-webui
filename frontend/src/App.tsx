@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { registerEditorTools, WEBMCP_GUIDE_URL, type EditorBridge, type ElementPatch, type ElementUpdate } from "./webmcp";
+import SpinePanel from './SpinePanel';
+import shuttleDemoSource from '../../demo/shuttle-hatch.json?raw';
+import { compileSpine, poseLayers, poseStyle, replaceSpineKeys, sampleSpine, type Clip, type SpineMotion } from './spineMotion';
 import { useI18n } from "./i18n";
 import { PrefabLibraryPanel } from "./PrefabLibraryPanel";
 import { PrefabSprite } from "./PrefabSprite";
@@ -227,6 +230,7 @@ export type CanvasMask = {
 };
 
 export type SceneDocument = {
+  spine?: SpineMotion | null;
   canvas: {
     width: number;
     height: number;
@@ -462,7 +466,10 @@ function App() {
     }),
     [t]
   );
-  const [scene, setScene] = useState<SceneDocument>(EMPTY_SCENE);
+  const [openShuttleDemo] = useState(() => new URLSearchParams(location.search).get('demo') === 'shuttle-hatch');
+  const [scene, setScene] = useState<SceneDocument>(() => openShuttleDemo
+    ? normalizeSceneLayers(ensureSceneLibrary({ ...EMPTY_SCENE(), ...JSON.parse(shuttleDemoSource) }))
+    : EMPTY_SCENE());
   const [selectionIds, setSelectionIds] = useState<string[]>([]);
   const [editingGroup, setEditingGroup] = useState<string | null>(null);
   const editingGroupRef = useRef<string | null>(null);
@@ -539,6 +546,7 @@ function App() {
   }, []);
   const [historyState, setHistoryState] = useState({ canUndo: false, canRedo: false });
   const [welcomeOpen, setWelcomeOpen] = useState<boolean>(() => {
+    if (openShuttleDemo) return false;
     try {
       return !localStorage.getItem(TOUR_SEEN_KEY);
     } catch {
@@ -572,6 +580,54 @@ function App() {
   const canvasTargets = useMemo(() => new Map(scene.elements.map(e => [e.id,
     canvasSelectionTarget(scene,e.id,editingGroup,{layers:sceneLayers,index:layersIndex})])), [scene,editingGroup,sceneLayers,layersIndex]);
   const drawnElements = useMemo(() => visibleElements(scene), [scene]);
+  const [spineDialog, setSpineDialog] = useState(false);
+  const [spinePreview, setSpinePreview] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const playhead = useRef(0);
+  const [cachedClip, setCachedClip] = useState<{ scene: SceneDocument; clip: Clip } | null>(null);
+  const clip = cachedClip?.scene === scene ? cachedClip.clip : null;
+  const [spineError, setSpineError] = useState('');
+  const demoToPlay = useRef(openShuttleDemo ? scene : null);
+  function seek(t: number) { playhead.current=t; setTime(t); }
+  useEffect(() => {
+    setPlaying(false); seek(0); setSpineError('');
+    if (!scene.spine || clip) return;
+    const abort = new AbortController();
+    compileSpine(scene,scene.spine,abort.signal).then(compiled=>{
+      if (abort.signal.aborted) return;
+      setCachedClip({scene,clip:compiled});
+      if (demoToPlay.current === scene) {
+        demoToPlay.current = null;
+        setSpinePreview(true);
+        setPlaying(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      }
+    }).catch(e=>{ if (!abort.signal.aborted) setSpineError(String(e)); });
+    return ()=>abort.abort();
+  }, [scene]);
+  useEffect(() => {
+    if (!playing || !clip || !clip.duration) return;
+    const start = performance.now(), offset=playhead.current;
+    let handle=0;
+    function tick(now: number) {
+      const elapsed=offset+(now-start)/1000;
+      if (!clip!.loop && elapsed>=clip!.duration) { seek(clip!.duration); setPlaying(false); return; }
+      seek(elapsed%clip!.duration); handle=requestAnimationFrame(tick);
+    }
+    handle=requestAnimationFrame(tick);
+    return ()=>cancelAnimationFrame(handle);
+  }, [playing,clip]);
+  async function applySpine(motion: SpineMotion | null) {
+    const current=sceneRef.current;
+    const compiled=motion ? await compileSpine(current,motion) : null;
+    if (sceneRef.current!==current) throw new Error(lang==='zh'?'场景已更改，请重新应用。':'Scene changed. Apply again.');
+    commitScene({...current,spine:motion});
+    setCachedClip(compiled ? {scene:sceneRef.current,clip:compiled} : null);
+    seek(0); setPlaying(false); setSpinePreview(!!compiled);
+  }
+  const poses = useMemo(()=>spinePreview && clip ? sampleSpine(clip,time) : [],[clip,time,spinePreview]);
+  const posedLeaves = useMemo(()=>poses.length && clip ? poseLayers(sceneLayers,clip.ids,poses) : undefined,[sceneLayers,clip,poses]);
+  const fillLeaves = useMemo(()=>new Set(Object.values(clip?.fills??{}).flat()),[clip]);
   const selectedGroup = selectedId && layersIndex.get(selectedId)?.node.kind === "group" ? layersIndex.get(selectedId)!.node : null;
   const selectedLeafSet = useMemo(() => new Set(selectedLeafIds(scene, selectionIds.filter(id => layersIndex.has(id)))), [scene, selectionIds, layersIndex]);
   const hasPrefabs = drawnElements.some((element) => element.type === "prefab");
@@ -1275,10 +1331,14 @@ function App() {
       return;
     }
     const stage = stageRef.current;
-    requestAnimationFrame(() => {
-      stage.scrollLeft = Math.max(0, (stage.scrollWidth - stage.clientWidth) / 2);
-      stage.scrollTop = Math.max(0, (stage.scrollHeight - stage.clientHeight) / 2);
+    const frame = requestAnimationFrame(() => {
+      const canvas = canvasRef.current?.getBoundingClientRect();
+      if (!canvas) return;
+      const viewport = stage.getBoundingClientRect();
+      stage.scrollLeft += canvas.left + canvas.width / 2 - viewport.left - stage.clientWidth / 2;
+      stage.scrollTop += canvas.top + canvas.height / 2 - viewport.top - stage.clientHeight / 2;
     });
+    return () => cancelAnimationFrame(frame);
   }, [scene.canvas.width, scene.canvas.height, zoom]);
 
   async function handleImport() {
@@ -1387,6 +1447,21 @@ function App() {
   const webmcpBridgeRef = useRef<EditorBridge | null>(null);
 
   webmcpBridgeRef.current = {
+    setSpine: applySpine,
+    editSpine: (target,name,property,edits) => {
+      const motion=sceneRef.current.spine;
+      if (!motion) throw new Error('No bound Spine animation');
+      return applySpine(replaceSpineKeys(motion,target,name,property,edits));
+    },
+    sampleSpine: async t => {
+      const current=sceneRef.current;
+      if (!current.spine || !Number.isFinite(t) || t<0) throw new Error('Expected an animation and a non-negative time in seconds');
+      const compiled=cachedClip?.scene===current ? cachedClip.clip : await compileSpine(current,current.spine);
+      if (current!==sceneRef.current) throw new Error('Scene changed. Sample again.');
+      const at=Math.min(t,compiled.duration);
+      setCachedClip({scene:current,clip:compiled}); setSpinePreview(true); setPlaying(false); seek(at);
+      return {time:at,duration:compiled.duration,ids:compiled.ids,poses:sampleSpine(compiled,at),events:compiled.events};
+    },
     getScene: () => sceneRef.current,
     addElements: (inputs, replace, select, insertion) => {
       const current = sceneRef.current;
@@ -1968,6 +2043,7 @@ function App() {
     }
     commitScene((current) => ({
       ...current,
+      ...(current.spine ? {spine:{...current.spine,scale:(current.spine.scale??1)*value,origin:[(current.spine.origin?.[0]??current.canvas.width/2)*value,(current.spine.origin?.[1]??current.canvas.height/2)*value] as [number,number]}} : {}),
       canvas: {
         ...current.canvas,
         width: clamp(Math.round(current.canvas.width * value), 1, 2048),
@@ -2163,8 +2239,7 @@ function App() {
     const dy=(y??current.canvas.height/2)-(bounds?bounds.y+bounds.height/2:0);
     const cloned=cloneLayers(fragment,()=>crypto.randomUUID(),dx,dy);
     const target=insertionTarget(current,selectionRef.current,editingGroupRef.current);
-    commitScene(insertLayers(current,cloned,target.parentId,target.beforeId));
-    selectIds(cloned.layers.map(node=>node.id));
+    layerAction(()=>insertLayers(current,cloned,target.parentId,target.beforeId),cloned.layers.map(node=>node.id));
   }
 
   const savedLibrary = scene.library.savedItems ?? [];
@@ -2610,8 +2685,11 @@ function App() {
           )}
         </aside>
 
-        <section className="canvas-area" data-tour="canvas">
+        <section className={`canvas-area${clip ? ' with-motion' : ''}`} data-tour="canvas">
+          {spineDialog && <SpinePanel scene={scene} zh={lang==='zh'} apply={applySpine} close={()=>setSpineDialog(false)}/>}
           <div className="canvas-toolbar">
+            <button className="tool-toggle motion-launch" title={lang === 'zh' ? '给现有图层做动画，也可以交给 AI 编辑' : 'Animate existing layers yourself or with AI'} onClick={()=>setSpineDialog(true)}><Icon name="motion" size={16}/>{lang === 'zh' ? '图层动画' : 'Layer animation'}</button>
+            {spineError && <span role="alert">{spineError}</span>}
             <button className="icon-btn" onClick={() => handleZoomChange(zoom - 0.1)} disabled={zoom <= 0.25} title={t("canvas.zoomOut")}>
               <Icon name="minus" size={13} />
             </button>
@@ -2693,14 +2771,22 @@ function App() {
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={handleCanvasDrop}
               >
-                {drawnElements.map((element) => (
+                {!!poses.length && <svg width="0" height="0" aria-hidden="true" style={{position:'absolute'}}><defs>{poses.map((p,i)=><filter colorInterpolationFilters="sRGB" key={i} id={`spine-tint-${i}`}><feComponentTransfer>
+                  <feFuncR type="linear" slope={p[6]}/><feFuncG type="linear" slope={p[7]}/><feFuncB type="linear" slope={p[8]}/></feComponentTransfer></filter>)}</defs></svg>}
+                {drawnElements.map((base) => {
+                  const leaf=posedLeaves?.get(base.id);
+                  const pose=leaf?.index!==undefined ? poses[leaf.index] : undefined;
+                  const fill=pose && leaf?.index!==undefined && clip?.fills?.[clip.ids[leaf.index]];
+                  const element=fill && base.luaMask && fillLeaves.has(base.id) ? {...base,luaMask:{...base.luaMask,fillAmount:pose[9]}} : base;
+                  return (
                   <div
                     key={element.id}
                     data-element-id={element.id}
                     className={`shape shape-${element.type}`}
                     style={{ left: element.x, top: element.y, width: element.width, height: element.height,
                       transform: "translate(-50%, -50%)", zIndex: element.zIndex,
-                      pointerEvents: canvasTargets.get(element.id)===null ? "none" : undefined }}
+                      ...poseStyle(element,scene.canvas.width,scene.canvas.height,leaf,poses), ...(fill ? {opacity:1} : {}),
+                      pointerEvents: posedLeaves || canvasTargets.get(element.id)===null ? "none" : undefined }}
                     onMouseDown={event => startSelectionDrag(event,element)}
                     onDoubleClick={event=>{event.stopPropagation();const target=canvasSelectionTarget(sceneRef.current,element.id,editingGroupRef.current);
                       const node=target?layersIndex.get(target)?.node:null;
@@ -2726,6 +2812,7 @@ function App() {
                   >
                     <LuaMaskPreview element={!multiSelected && maskDraft?.id === element.id && maskDraft.source === element && selectedId === element.id && rightTab === "props" && propsView === "element" && elementTab === "advanced"
                       ? { ...element, luaMask: maskDraft.mask } : element} appearance={shapeStyle(element)} zoom={zoom}
+                      parentScale={pose ? { x: Math.hypot(pose[0], pose[1]), y: Math.hypot(pose[2], pose[3]) } : undefined}
                       editing={!multiSelected && selectedId === element.id && rightTab === "props" && propsView === "element" && elementTab === "advanced"}
                       guides={showMaskGuides && !multiSelected && selectedId === element.id && rightTab === "props" && propsView === "element" && elementTab === "advanced"}>
                     {element.type === "triangle" ? <div className="triangle-fill" style={{ background: element.color }} /> : null}
@@ -2738,8 +2825,8 @@ function App() {
                     ) : null}
                     {element.type === "prefab" && element.prefabId ? <PrefabSprite prefabId={element.prefabId} color={element.color} /> : null}
                     </LuaMaskPreview>
-                    <div className={`shape-interaction ${selectedLeafSet.has(element.id) ? "is-selected" : ""}`}
-                      style={{ transform: rotationCss(element), pointerEvents: canvasTargets.get(element.id) === null ? "none" : undefined }}>
+                    <div hidden={!!posedLeaves} className={`shape-interaction ${selectedLeafSet.has(element.id) ? "is-selected" : ""}`}
+                      style={{ display:posedLeaves ? 'none' : undefined, transform: rotationCss(element), pointerEvents: canvasTargets.get(element.id) === null ? "none" : undefined }}>
                     {!multiSelected && selectedId === element.id && !layersIndex.get(element.id)?.locked && canvasTargets.get(element.id) !== null ? (
                       <>
                         <div className="rotate-stem" />
@@ -2790,8 +2877,8 @@ function App() {
                     ) : null}
                     </div>
                   </div>
-                ))}
-                {multiSelected && selectedBounds ? <div className="multi-selection-bounds" aria-label={t("selection.move")}
+                );})}
+                {!posedLeaves && multiSelected && selectedBounds ? <div className="multi-selection-bounds" aria-label={t("selection.move")}
                   onMouseDown={event=>startSelectionDrag(event,selectedElements[0],true)}
                   style={{left:selectedBounds.x,top:selectedBounds.y,width:selectedBounds.width,height:selectedBounds.height,
                     pointerEvents:rootSelection(sceneLayers,selectionIds.filter(id=>layersIndex.has(id))).some(id=>layersIndex.get(id)!.locked||!layersIndex.get(id)!.visible)?"none":"auto",cursor:"move"}} /> : null}
@@ -2949,6 +3036,7 @@ function App() {
                   <button className="btn btn-ghost" onClick={openTour}>{t("canvas.empty.watchTour")}</button>
                 </div>
                 <button className="link-btn" onClick={loadSampleScene}>{t("canvas.empty.sample")}</button>
+                <a className="link-btn" href="?demo=shuttle-hatch">{lang === 'zh' ? '打开飞船动画示例 →' : 'Open animated shuttle example →'}</a>
                 <a className="link-btn" href={WEBMCP_GUIDE_URL} target="_blank" rel="noreferrer">{t("canvas.empty.ai")}</a>
               </div>
             </div>
@@ -2964,6 +3052,21 @@ function App() {
           >
             {Math.round(scene.canvas.width)} × {Math.round(scene.canvas.height)}
           </button>
+          {clip && <div className="motion-transport" role="group" aria-label={lang==='zh'?'动画播放':'Animation playback'}>
+            <button className="motion-play" disabled={!clip.duration}
+              aria-label={playing ? (lang==='zh'?'暂停':'Pause') : (lang==='zh'?'播放':'Play')}
+              title={playing ? (lang==='zh'?'暂停':'Pause') : (lang==='zh'?'播放':'Play')}
+              onClick={()=>{setSpinePreview(true); if (!playing && time >= clip.duration) seek(0); setPlaying(!playing);}}>
+              <Icon name={playing?'pause':'play'} size={16}/>
+            </button>
+            <div className="motion-timeline">
+              <div className="motion-time-heading"><strong>{scene.spine?.animation}</strong><span><output aria-live="off">{time.toFixed(2)} s</output> / {clip.duration.toFixed(2)} s</span></div>
+              <input aria-label="Spine time" type="range" min={0} max={clip.duration} step="any" value={time}
+                style={{'--played': `${clip.duration ? 100*time/clip.duration : 0}%`} as React.CSSProperties}
+                onChange={e=>{setSpinePreview(true); setPlaying(false); seek(Number(e.target.value)); }}/>
+            </div>
+            <button className="btn btn-ghost motion-setup" disabled={!spinePreview} onClick={()=>{setPlaying(false); setSpinePreview(false); seek(0);}}>{lang==='zh'?'静止姿态':'Setup pose'}</button>
+          </div>}
         </section>
 
         <aside className="sidebar sidebar-right" data-tour="right-panel">
@@ -4464,6 +4567,8 @@ function formatGiaGroupName(value: Date) {
 
 function Icon({ name, size = 16 }: { name: string; size?: number }) {
   const icons: Record<string, JSX.Element> = {
+    motion: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="m14 4 7 8-7 8-7-8zM3 6h5M1 12h3M3 18h5"/></svg>,
+    pause: <svg width={size} height={size} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4.5 3h4v14h-4zm7 0h4v14h-4z"/></svg>,
     sparkle: (
       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 2l1.5 3.5L17 7l-3.5 1.5L12 12l-1.5-3.5L7 7l3.5-1.5L12 2z" />

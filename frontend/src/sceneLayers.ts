@@ -5,7 +5,7 @@ export type LayerNode = { id: string; visible: boolean; locked: boolean } & (
   | { kind: "element" }
   | { kind: "group"; name: string; children: LayerNode[] }
 );
-export type SceneFragment = { elements: SceneElement[]; layers: LayerNode[] };
+export type SceneFragment = { elements: SceneElement[]; layers: LayerNode[]; spine?: SceneDocument['spine'] };
 export type LayerEntry = { node: LayerNode; parentId: string | null; visible: boolean; locked: boolean };
 export type LayerInsertion = { parentId: string | null; beforeId?: string | null };
 export type LayerCommand =
@@ -65,10 +65,13 @@ export function normalizeSceneLayers(scene: SceneDocument): SceneDocument {
     });
   }
   const layers = reconcile(layersOf(scene));
+  const bindings = scene.spine?.bindings.filter(b=>seen.has(b.layerId));
+  const pruned = scene.spine && bindings && bindings.length!==scene.spine.bindings.length
+    ? {spine:bindings.length ? {...scene.spine,bindings} : null} : {};
   for (const e of [...scene.elements].sort((a, b) => a.zIndex - b.zIndex)) {
     if (!seen.has(e.id)) layers.push(elementLayer(e.id));
   }
-  return { ...scene, layers, elements: flattenLayers(layers).map((id, zIndex) => {
+  return { ...scene, ...pruned, layers, elements: flattenLayers(layers).map((id, zIndex) => {
     const e = elements.get(id)!;
     return e.zIndex === zIndex ? e : { ...e, zIndex };
   }) };
@@ -195,14 +198,19 @@ export function reorderLayers(scene: SceneDocument, ids: readonly string[], dire
 export function copyLayers(scene: SceneDocument, ids: readonly string[]): SceneFragment {
   const layers = layersOf(scene), index = layerIndex(layers), roots = rootSelection(layers, ids);
   const leaves = new Set(selectedLeafIds(scene, roots));
-  return structuredClone({ elements: scene.elements.filter(e => leaves.has(e.id)), layers: roots.map(id => index.get(id)!.node) });
+  const selected = roots.map(id => index.get(id)!.node);
+  const included = layerIndex(selected);
+  const bindings = scene.spine?.bindings.filter(b=>included.has(b.layerId));
+  const spine = scene.spine && bindings?.length ? {...scene.spine, origin:scene.spine.origin ?? [scene.canvas.width/2,scene.canvas.height/2] as [number,number], bindings} : undefined;
+  return structuredClone({ elements: scene.elements.filter(e => leaves.has(e.id)), layers:selected, ...(spine ? {spine} : {}) });
 }
 
 export function cloneLayers(fragment: SceneFragment, makeId: () => string, dx = 0, dy = dx): SceneFragment {
   const ids = new Map([...layerIndex(fragment.layers).keys()].map(id => [id, makeId()]));
   const clone = (nodes: LayerNode[]): LayerNode[] => nodes.map(n => n.kind === "group"
     ? { ...n, id: ids.get(n.id)!, children: clone(n.children) } : { ...n, id: ids.get(n.id)! });
-  return { elements: structuredClone(fragment.elements).map(e => ({ ...e, id: ids.get(e.id)!, x: e.x + dx, y: e.y + dy })), layers: clone(fragment.layers) };
+  const spine = fragment.spine ? {...fragment.spine, bindings:fragment.spine.bindings.map(b=>({...b,layerId:ids.get(b.layerId)!,offset:[(b.offset?.[0]??0)+dx,(b.offset?.[1]??0)+dy] as [number,number]}))} : undefined;
+  return { elements: structuredClone(fragment.elements).map(e => ({ ...e, id: ids.get(e.id)!, x: e.x + dx, y: e.y + dy })), layers: clone(fragment.layers), ...(spine ? {spine} : {}) };
 }
 
 export function insertionTarget(scene: SceneDocument, selection: readonly string[], scope: string | null): { parentId: string | null; beforeId: string | null } {
@@ -221,7 +229,17 @@ export function insertLayers(scene: SceneDocument, fragment: SceneFragment, pare
   childrenOf(layers, parentId);
   for (const id of layerIndex(fragment.layers).keys()) if (index.has(id)) throw new Error(`Duplicate layer id: ${id}`);
   if (beforeId !== null && index.get(beforeId)?.parentId !== parentId) throw new Error("Insertion target is not a sibling");
-  return normalizeSceneLayers({ ...scene, elements: [...scene.elements, ...fragment.elements],
+  let spine = scene.spine;
+  if (fragment.spine) {
+    if (!spine) spine=fragment.spine;
+    else {
+      if (JSON.stringify(spine.skeleton)!==JSON.stringify(fragment.spine.skeleton) || spine.animation!==fragment.spine.animation) throw new Error('组与画布使用不同的 Spine 动作 / This group uses a different Spine animation');
+      const [sx,sy]=spine.origin??[scene.canvas.width/2,scene.canvas.height/2];
+      const [fx,fy]=fragment.spine.origin??[sx,sy];
+      spine={...spine,bindings:[...spine.bindings,...fragment.spine.bindings.map(b=>({...b,offset:[(b.offset?.[0]??0)+fx-sx,(b.offset?.[1]??0)+fy-sy] as [number,number]}))]};
+    }
+  }
+  return normalizeSceneLayers({ ...scene, ...(spine ? {spine} : {}), elements: [...scene.elements, ...fragment.elements],
     layers: editChildren(layers, parentId, nodes => {
       const at = beforeId === null ? nodes.length : nodes.findIndex(n => n.id === beforeId);
       return [...nodes.slice(0, at), ...fragment.layers, ...nodes.slice(at)];

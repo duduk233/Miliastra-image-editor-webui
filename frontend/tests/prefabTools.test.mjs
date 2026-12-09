@@ -69,6 +69,18 @@ test("editor guide works without scene data and covers each read-only tool", asy
       assert.ok(Object.keys(args).every((key) => Object.hasOwn(schema.properties, key)), tool);
       assert.ok((schema.required ?? []).every((key) => Object.hasOwn(args, key)), tool);
     }
+    // The guide's examples should work against the scene linked by the help panel.
+    const shuttle = JSON.parse(readFileSync(new URL('../../demo/shuttle-hatch.json', import.meta.url), 'utf8'));
+    const { createExample, editExample, verifyExample } = result.spineWorkflow;
+    const { motion } = createExample.args;
+    for (const {layerId, bone} of motion.bindings) {
+      assert.ok(shuttle.layers.some(group => group.kind === 'group' && group.id === layerId));
+      assert.ok(motion.skeleton.bones.some(b => b.name === bone));
+    }
+    const { target, name, property, edits } = editExample.args;
+    const track = shuttle.spine.skeleton.animations[shuttle.spine.animation][target][name][property];
+    assert.deepEqual(edits.map(e => e.time), track.filter(k => k.value === -42).map(k => k.time));
+    assert.ok(verifyExample.args.time >= edits[0].time && verifyExample.args.time <= edits[1].time);
   } finally {
     dispose();
     globalThis.document = originalDocument;

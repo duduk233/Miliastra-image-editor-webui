@@ -2372,3 +2372,70 @@ input[type="range"]::-moz-range-thumb {
 .group-breadcrumb { position: absolute; top: 66px; left: 16px; z-index: 20; max-width: calc(100% - 32px); background: var(--surface, #fff); border: 1px solid var(--line, #8883); border-radius: 8px; padding: 6px 10px; }
 .group-breadcrumb button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 12px; }
 .group-breadcrumb button:last-child { font-weight: 600; }
+.canvas-area.with-motion { flex-direction: column; }
+.with-motion .canvas-meta-chip { bottom: 72px; }
+.motion-launch { color: var(--accent-strong); }
+.motion-transport { flex: none; display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--panel); }
+.motion-play { display: grid; place-items: center; flex: 0 0 36px; height: 36px; border: 0; border-radius: 50%; background: var(--accent); color: white; cursor: pointer; }
+.motion-play:hover { background: var(--accent-strong); }
+.motion-timeline { flex: 1; min-width: 0; }
+.motion-time-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.motion-time-heading strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.motion-time-heading span { color: var(--text-3); font: 11px var(--mono); white-space: nowrap; }
+.motion-time-heading output { color: var(--accent-strong); }
+.motion-timeline input[type=range] { appearance: none; width: 100%; height: 18px; margin: 0; display: block; cursor: pointer; background: transparent; accent-color: var(--accent); }
+.motion-timeline input::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg,var(--accent) var(--played),var(--line) var(--played)); }
+.motion-timeline input::-webkit-slider-thumb { appearance: none; margin-top: -4px; width: 12px; height: 12px; border: 2px solid var(--panel); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.motion-timeline input::-moz-range-track { height: 4px; background: var(--line); }
+.motion-timeline input::-moz-range-progress { height: 4px; background: var(--accent); }
+.motion-setup { flex: none; }
+
+.spine-panel { width: min(580px, calc(100vw - 24px)); height: min(620px, 88dvh); max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); color: var(--text); box-shadow: 0 18px 75px #122a263d; }
+.spine-panel[open] { display: flex; flex-direction: column; overflow: hidden; }
+.spine-panel::backdrop { background: #172d2c65; }
+.spine-panel header, .spine-panel footer, .spine-section-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.spine-panel header { padding: 22px 24px 14px; }
+.spine-panel h2, .spine-panel h3, .spine-panel header p { margin: 0; }
+.spine-panel h2 { font-size: 21px; }
+.spine-panel header p { margin-top: 3px; color: var(--text-2); }
+.spine-close, .spine-unbind { font: 20px/1 system-ui; }
+.spine-panel nav { display: flex; gap: 4px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+.spine-panel nav button { padding: 10px 12px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-2); cursor: pointer; }
+.spine-panel nav button[aria-pressed=true] { color: var(--accent-strong); font-weight: 650; border-color: var(--accent); }
+.spine-body { flex: 1; min-height: 0; padding: 18px 24px; overflow: auto; }
+.spine-body label, .spine-body legend { color: var(--text-2); font-size: 12px; }
+.spine-body select, .spine-body input:not([type=checkbox]):not([type=file]), .spine-source textarea { display: block; width: 100%; min-width: 0; margin-top: 4px; padding: 7px 8px; border: 1px solid var(--line-strong); border-radius: 7px; color: var(--text); background: var(--panel); font: inherit; }
+.spine-settings { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 14px; padding: 14px 16px; border-radius: 12px; background: var(--surface-low); }
+.spine-loop { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+.spine-origin { grid-column: 1/-1; display: flex; gap: 12px; margin: 0; border: 0; padding: 0; }
+.spine-origin legend { padding: 0; }
+.spine-origin label { display: flex; align-items: center; gap: 6px; font: 12px var(--mono); }
+.spine-origin input[type=number] { max-width: 6em; }
+.spine-section-title { margin: 14px 0 6px; }
+.spine-section-title h3, .spine-help h3, .spine-empty h3 { font-size: 15px; }
+.spine-bindings { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.spine-bindings:empty { display: none; }
+.spine-binding { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) auto; align-items: end; gap: 8px; padding: 10px 12px; }
+.spine-binding + .spine-binding { border-top: 1px solid var(--line); }
+.spine-unbind { align-self: end; }
+.spine-panel footer { border-top: 1px solid var(--line); padding: 12px 24px; }
+.spine-panel footer .btn-primary { margin-left: auto; }
+.spine-remove { color: var(--text-2); }
+.spine-remove:hover, .spine-unbind:hover { color: var(--danger); }
+.spine-file { display: grid; gap: 6px; padding: 14px; background: var(--surface-low); border-radius: 10px; }
+.spine-file input { max-width: 100%; }
+.spine-source { margin-top: 16px; }
+.spine-source textarea { min-height: 15em; resize: vertical; font: 12px/1.5 var(--mono); }
+.spine-help { line-height: 1.65; }
+.spine-help p:first-child { margin-top: 0; }
+.spine-help h3 { margin-top: 18px; }
+.spine-help blockquote { margin: 12px 0; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--surface-low); }
+.spine-help a, .spine-empty a { color: var(--accent-strong); }
+.spine-help summary { cursor: pointer; }
+.spine-panel [role=alert] { margin: 0; padding: 8px 24px; max-height: 5em; overflow: auto; overflow-wrap: anywhere; color: #ac3028; }
+@media (max-width: 480px) {
+  .motion-transport { padding: 8px 10px; gap: 8px; }
+  .spine-panel header, .spine-body, .spine-panel footer { padding: 12px 16px; }
+  .spine-panel nav { padding: 0 8px; }
+  .spine-binding { gap: 6px; padding: 8px; }
+}
