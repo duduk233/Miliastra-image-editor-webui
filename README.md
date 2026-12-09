@@ -93,6 +93,7 @@ docker run --rm -p 8439:8439 miliastra-image-editor
 - [User guide and document index](docs/README.md) (Chinese)
 - [Keyboard and mouse operations](docs/editor-interaction.md)
 - [Lua export and masks](docs/lua-mask.md)
+- [Spine JSON layer animation and playable Lua export](docs/spine.md) · [35° hatch example](demo/spine-hatch.json)
 - [Local development and deployment](docs/deploy.md)
 - [Image fitting tool](https://qx-img.070077.xyz/): turn an existing bitmap into shapes
 - [Report an issue](https://github.com/1475505/Miliastra-image-editor-webui/issues)

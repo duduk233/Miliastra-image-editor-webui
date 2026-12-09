@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { registerEditorTools, WEBMCP_GUIDE_URL, type EditorBridge, type ElementPatch, type ElementUpdate } from "./webmcp";
 import SpinePanel from './SpinePanel';
-import shuttleDemoSource from '../../demo/shuttle-hatch.json?raw';
 import { compileSpine, poseLayers, poseStyle, replaceSpineKeys, sampleSpine, type Clip, type SpineMotion } from './spineMotion';
 import { useI18n } from "./i18n";
 import { PrefabLibraryPanel } from "./PrefabLibraryPanel";
@@ -467,9 +466,8 @@ function App() {
     [t]
   );
   const [openShuttleDemo] = useState(() => new URLSearchParams(location.search).get('demo') === 'shuttle-hatch');
-  const [scene, setScene] = useState<SceneDocument>(() => openShuttleDemo
-    ? normalizeSceneLayers(ensureSceneLibrary({ ...EMPTY_SCENE(), ...JSON.parse(shuttleDemoSource) }))
-    : EMPTY_SCENE());
+  const [demoLoading, setDemoLoading] = useState(openShuttleDemo);
+  const [scene, setScene] = useState<SceneDocument>(EMPTY_SCENE);
   const [selectionIds, setSelectionIds] = useState<string[]>([]);
   const [editingGroup, setEditingGroup] = useState<string | null>(null);
   const editingGroupRef = useRef<string | null>(null);
@@ -588,7 +586,7 @@ function App() {
   const [cachedClip, setCachedClip] = useState<{ scene: SceneDocument; clip: Clip } | null>(null);
   const clip = cachedClip?.scene === scene ? cachedClip.clip : null;
   const [spineError, setSpineError] = useState('');
-  const demoToPlay = useRef(openShuttleDemo ? scene : null);
+  const demoToPlay = useRef(openShuttleDemo);
   function seek(t: number) { playhead.current=t; setTime(t); }
   useEffect(() => {
     setPlaying(false); seek(0); setSpineError('');
@@ -597,8 +595,8 @@ function App() {
     compileSpine(scene,scene.spine,abort.signal).then(compiled=>{
       if (abort.signal.aborted) return;
       setCachedClip({scene,clip:compiled});
-      if (demoToPlay.current === scene) {
-        demoToPlay.current = null;
+      if (demoToPlay.current) {
+        demoToPlay.current = false;
         setSpinePreview(true);
         setPlaying(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       }
@@ -936,6 +934,30 @@ function App() {
     historyIndexRef.current = trimmed.length - 1;
     syncHistoryState();
   }
+
+  useEffect(() => {
+    if (!openShuttleDemo) return;
+    let cancelled = false;
+    import('../../demo/shuttle-hatch.json?raw').then(({ default: source }) => {
+      if (cancelled) return;
+      try {
+        replaceScene(normalizeSceneLayers(ensureSceneLibrary({ ...EMPTY_SCENE(), ...JSON.parse(source) })));
+        historyRef.current = [sceneRef.current];
+        historyIndexRef.current = 0;
+        syncHistoryState();
+        window.setTimeout(() => fitCanvasToStage(), 60);
+      } catch (error) {
+        console.error('Failed to load the shuttle demo', error);
+      } finally {
+        setDemoLoading(false);
+      }
+    }, error => {
+      if (cancelled) return;
+      console.error('Failed to load the shuttle demo', error);
+      setDemoLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [openShuttleDemo]);
 
   function commitScene(nextSceneOrUpdater: SceneDocument | ((current: SceneDocument) => SceneDocument)) {
     const current = sceneRef.current;
@@ -2986,7 +3008,14 @@ function App() {
             </div>
           </div>
 
-          {orderedElements.length === 0 ? (
+          {demoLoading ? (
+            <div className="canvas-empty" role="status" aria-live="polite">
+              <div className="canvas-empty-card">
+                <h3>{lang === 'zh' ? '正在加载示例…' : 'Loading example…'}</h3>
+                <p>{lang === 'zh' ? '月港 · 开舱检查' : 'Moon Harbor · Hatch check'}</p>
+              </div>
+            </div>
+          ) : orderedElements.length === 0 ? (
             <div className="canvas-empty">
               <div
                 className="canvas-empty-card"

@@ -16,6 +16,8 @@
 
 ## 能读取什么
 
+图层动画可用 `set_spine_animation`、`edit_spine_keys` 和 `sample_spine_pose`。参见[绑定与改键示例](spine.md#ai-编辑)。
+
 | 想了解 | 调用示例 | 返回信息 |
 |---|---|---|
 | 当前画布概况 | `get_scene({"summary":true})` | 画布尺寸和 GIA 遮罩配置、来源名称和格式、导入警告、图元数量。 |

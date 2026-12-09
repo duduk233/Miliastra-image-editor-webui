@@ -91,6 +91,7 @@ docker run --rm -p 8439:8439 miliastra-image-editor
 - [使用指南与文档导航](docs/README.md)
 - [多选、鼠标与快捷键](docs/editor-interaction.md)
 - [Lua 导出与蒙版](docs/lua-mask.md)
+- [Spine JSON 图层动画](docs/spine.md) · [35° 座舱示例](demo/spine-hatch.json)
 - [开发和部署](docs/deploy.md)
 - [图元拟合工具](https://qx-img.070077.xyz/)：把现成的位图转成图元
 - [反馈问题](https://github.com/1475505/Miliastra-image-editor-webui/issues)
