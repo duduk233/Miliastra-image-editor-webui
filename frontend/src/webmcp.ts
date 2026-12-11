@@ -3,11 +3,14 @@
 
 import { defaultPrefabVariable, getPrefabInfo, validPrefabVariable } from "./prefabLibrary";
 import { defaultLibraryImageSize, resolveImageType, supportsImageStretch } from "./imageStretch";
-import { rotationMatrix } from "./rotation";
+import { inRegion, parseRegion, regionSchema } from './sceneInspection';
 import { layerIndex, layersOf, type LayerCommand, type LayerInsertion } from "./sceneLayers";
+import { boundGroupIds } from './layerAi';
 import { parseLuaMaskPatch, type LuaMask } from "./luaMask";
 import type { CanvasMask, SceneDocument, SceneElement, ShapeType, SourceType, TextBoxSettings } from "./App";
 import type { KeyEdit } from './spineMotion';
+import type { Draft } from './sceneDraft';
+import { createWorkflow, planProperty, workflowQueries } from './aiWorkflow';
 import {
   imageUrl, listLibraryAssetCategories, loadLibraryCatalog, loadSpriteMeta, queryLibraryAssetIds, scopeLibraryAssetIds, searchLibraryAssets,
   type AssetSearchOptions, type LibraryCatalogState
@@ -44,7 +47,7 @@ interface WebMcpModelContext {
   registerTool(
     tool: WebMcpToolDefinition,
     options?: { signal?: AbortSignal }
-  ): Promise<void>;
+  ): Promise<void> | void;
 }
 
 declare global {
@@ -94,10 +97,26 @@ export type PreviewOptions = {
 };
 type EditResult = { ok: boolean; error?: string; count?: number };
 
+export type AiEditChange = {
+  editId: string;
+  before: SceneDocument;
+  after: SceneDocument;
+  changedIds: ReadonlySet<string>;
+  removed: number;
+};
+export type RevertLayerEdit = (editId:string)=>Promise<{ok:boolean;error?:string;code?:string}>;
+
 export type EditorBridge = {
+  draft: Draft;
+  context(): {revision:number; selection:string[]; editingGroup:string|null; busy:boolean; canUndo:boolean;
+    canRedo:boolean; time:number; playing:boolean; preview:boolean; duration:number|null; zoom:number;
+    aiScope?: string | null};
+  onAiEdit?: (change: AiEditChange) => void;
+  bindRevert?: (handler:RevertLayerEdit)=>void;
+  publish(draft:Draft):SceneDocument;
   setSpine(motion: NonNullable<SceneDocument['spine']> | null): Promise<void>;
   editSpine(target: 'bones' | 'slots', name: string, property: string, edits: KeyEdit[]): Promise<void>;
-  sampleSpine(time: number): Promise<unknown>;
+  sampleSpine(time: number | number[]): Promise<unknown>;
   getScene(): SceneDocument;
   addElements(inputs: AddElementInput[], replace: boolean, select: boolean, insertion?: LayerInsertion): EditResult & { elements?: SceneElement[] };
   editLayers(command: LayerCommand): EditResult & { ids?: string[] };
@@ -226,16 +245,6 @@ function layerIdsArg(value: unknown): string[] {
   if (!ids.length || ids.some(id => typeof id !== "string" || !id)) throw new Error("ids must contain non-empty layer IDs");
   return [...new Set(ids as string[])];
 }
-const regionSchema = {
-  type: "object",
-  required: ["x", "y", "width", "height"],
-  properties: {
-    x: numberProp("Left edge in canvas coordinates"),
-    y: numberProp("Top edge in canvas coordinates"),
-    width: numberProp("Region width in pixels", 1),
-    height: numberProp("Region height in pixels", 1)
-  }
-};
 const queryProperties = {
   offset: { type: "integer", minimum: 0, description: "Skip this many matches (default 0)" },
   limit: { type: "integer", minimum: 1, maximum: 1000, description: "Page size; list_elements defaults to 100, get_scene to all" },
@@ -298,16 +307,6 @@ function imageDataUrl(bytes: Uint8Array): string {
 function objectArg(value: unknown, label: string): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label} must be an object`);
   return value as Record<string, unknown>;
-}
-
-function parseRegion(value: unknown): CanvasRegion | undefined {
-  if (value === undefined) return undefined;
-  const region = objectArg(value, "region");
-  for (const key of ["x", "y", "width", "height"] as const) {
-    if (typeof region[key] !== "number" || !Number.isFinite(region[key])) throw new Error(`region.${key} must be finite`);
-  }
-  if ((region.width as number) < 1 || (region.height as number) < 1) throw new Error("region width/height must be at least 1");
-  return region as CanvasRegion;
 }
 
 function parseElementFields(args: Record<string, unknown>): ElementPatch {
@@ -416,12 +415,7 @@ function queryElements(scene: SceneDocument, args: Record<string, unknown>, defa
     if (name && !element.name.toLowerCase().includes(name)) return false;
     if (args.type !== undefined && element.type !== args.type) return false;
     if (ids && !ids.has(element.id)) return false;
-    if (!region) return true;
-    const { a, b, c, d } = rotationMatrix(element);
-    const halfW = (Math.abs(a) * element.width + Math.abs(c) * element.height) / 2;
-    const halfH = (Math.abs(b) * element.width + Math.abs(d) * element.height) / 2;
-    return element.x + halfW >= region.x && element.x - halfW <= region.x + region.width &&
-      element.y + halfH >= region.y && element.y - halfH <= region.y + region.height;
+    return !region || inRegion(element,region);
   }).sort((a, b) => a.zIndex - b.zIndex);
   const offset = typeof args.offset === "number" && Number.isFinite(args.offset) ? Math.max(0, Math.floor(args.offset)) : 0;
   const limit = typeof args.limit === "number" && Number.isFinite(args.limit) ? clamp(Math.floor(args.limit), 1, 1000) : defaultLimit;
@@ -429,6 +423,9 @@ function queryElements(scene: SceneDocument, args: Record<string, unknown>, defa
   return { total: scene.elements.length, matched: matched.length, offset, count: elements.length,
     nextOffset: offset + elements.length < matched.length ? offset + elements.length : null, elements };
 }
+
+export type ToolSpec = Omit<WebMcpToolDefinition,'execute'>;
+export type ToolHandler = (bridge:EditorBridge,args:Record<string,unknown>,options:WebMcpExecuteOptions)=>unknown;
 
 /**
  * 注册编辑器的 WebMCP 工具集。
@@ -438,7 +435,7 @@ function queryElements(scene: SceneDocument, args: Record<string, unknown>, defa
  */
 export function registerEditorTools(getBridge: () => EditorBridge | null): () => void {
   const modelContext = typeof document === "undefined" ? undefined : document.modelContext;
-  if (!modelContext) {
+  if (!modelContext || typeof modelContext.registerTool !== 'function') {
     // 浏览器不支持 WebMCP（尚未进入 origin trial / 未启用 flag），静默跳过。
     return () => {};
   }
@@ -446,14 +443,12 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
 
   const controller = new AbortController();
   const registrations: Promise<void>[] = [];
+  const workflow = createWorkflow(() => controller.signal.aborted ? null : getBridge());
 
-  function register(
-    def: Omit<WebMcpToolDefinition, "execute">,
-    run: (bridge: EditorBridge, args: Record<string, unknown>, options: WebMcpExecuteOptions) => unknown | Promise<unknown>
-  ) {
+  function register(def: ToolSpec, run: ToolHandler) {
+    const execute = workflow.bind(def,run);
     registrations.push(
-      ctx
-        .registerTool(
+      Promise.resolve(ctx.registerTool(
           {
             ...def,
             execute: async (args, options) => {
@@ -463,14 +458,14 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
               }
               try {
                 // 输出可被页面脚本持有；隔离引用，避免修改结果污染不可变场景/撤销历史。
-                return structuredClone(await run(bridge, args ?? {}, options));
+                return structuredClone(await execute(bridge, structuredClone(args ?? {}), options ?? {}));
               } catch (error) {
-                return err(error instanceof Error ? error.message : String(error));
+                return {...err(error instanceof Error ? error.message : String(error)),code:options?.signal?.aborted?'CANCELLED':'TOOL_ERROR'};
               }
             }
           },
           { signal: controller.signal }
-        )
+        ))
         .catch((error) => {
           console.warn(`[WebMCP] Failed to register tool ${def.name}:`, error);
         })
@@ -488,10 +483,22 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
     () => ({
       ok: true,
       docsUrl: WEBMCP_GUIDE_URL,
-      scope: "Read tools cover this tab's scene and the published asset catalogs. Selection, zoom, the viewing backdrop and undo history are editor view or session state.",
+      scope: "Read tools cover this tab's scene and published catalogs. Start with get_editor_context; inspect_scene targets IDs or selection:true without returning the entire scene. When get_editor_context returns aiScope, edits must stay inside that group: pass explicit parentId for additions, and expect OUT_OF_SCOPE for parent/sibling/canvas/skeleton/undo/import changes. A changed or vanished scope, or a plan made under another scope, returns SCOPE_CONFLICT.",
+      workflow: {
+        start: 'Use the revision from get_editor_context as baseRevision. Use explicit element/group IDs and parentId:null for root insertion.',
+        example: {tool:'apply_operations',args:{baseRevision:42,dryRun:true,maxElements:120,operations:[
+          {tool:'add_elements',args:{parentId:null,elements:[{id:'panel',type:'rectangle',width:240,height:80},{id:'title',type:'textbox',text:'Title'}]}},
+          {tool:'group_layers',args:{ids:['panel','title'],id:'card'}}
+        ]}},
+        verify: 'Use planId in inspect_scene, validate_scene, compare_scene and render_preview. For animation set time in seconds. No changes to live artwork or playhead.',
+        commit: 'apply_operations({baseRevision,planId}) commits that exact draft as one undo step. With aiScope, additions need parentId inside that group. On SCOPE_CONFLICT or REVISION_CONFLICT read context again and replan. On OPERATION_FAILED index is zero-based.',
+        recover: 'revert_edit({baseRevision,editId}) reverses a recent AI change while protecting later edits. undo also undoes manual edits.',
+        layers: 'ungroup_layers({ids}) returns UNBIND_REQUIRED for directly bound groups. Pass allowUnbind:true only to confirm removing their bindings. Use move_layers to reparent without ungrouping.',
+        deliver: 'export_artifact({format:"lua",download:true,baseRevision}) downloads a file without inlining it. Only JSON and Lua retain animation.'
+      },
       spine: 'Use set_spine_animation to bind groups, edit_spine_keys to patch keys, and sample_spine_pose({time:0.75}) to seek and inspect their transforms.',
       spineWorkflow: {
-        inspect: 'Call get_layers({}) for existing group IDs and get_scene({includeLibrary:false,limit:1}) for scene.spine and canvas size. Read existing bindings and source keys before editing.',
+        inspect: 'Start with inspect_scene({limit:1}) for bindings and canvas size. Read just the track with inspect_scene({bone:"hinge",property:"rotate"}) or use slot instead of bone. Use get_layers for the full tree.',
         format: 'scene.spine.skeleton is the Spine 3.8 or 4.2 JSON document. The editor stores the chosen animation name, loop flag, origin and layer bindings alongside it. Each layerId identifies a group. Bind to a bone for motion or to a slot plus attachment name for artwork switching.',
         coordinates: 'origin is the skeleton origin in setup canvas pixels from the top left. Spine local Y points up. In the creation example the hinge has zero local offset, so origin is the hinge position. Determine it from the artwork or ask for the pivot if ambiguous.',
         create: 'When there is no motion, create it directly with set_spine_animation. Adapt the example group ID, pivot and keys to the current artwork. This tool replaces the whole motion. For an existing rig preserve its other clips, slots and bindings.',
@@ -506,9 +513,12 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
           {time:1.1,key:{value:-55}},{time:2.35,key:{value:-55}}
         ]}},
         verifyExample: {tool:'sample_spine_pose', args:{time:1.5}},
-        verify: 'Inspect the pose returned for the bound layer ID and view the canvas at that time. get_canvas_preview renders the setup artwork. export_scene({format:"json"}) preserves the full editable scene. Use format:"lua" for game playback.'
+        verify: 'inspect_spine_poses({times:[0,1.1,1.5,2.35,3.1]}) checks matrices. render_preview({time:1.5}) renders a frame without moving the playhead. sample_spine_pose seeks the viewport. Export JSON for editing, Lua for playback.',
+        keys: 'On an existing track, edits can patch, insert or delete at distinct times. Example: [{op:"insert",time:0.6,key:{value:-15}},{op:"delete",time:0.35}]. Inspect original keys first. Use value for 4.2 rotation and angle for 3.8.'
       },
       queries: [
+        ...workflowQueries,
+        {tool:'inspect_spine_poses',args:{times:[0]},purpose:'Inspect one or more times in a bound animation without changing the viewport.'},
         { tool: "get_layers", args: {}, purpose: "Inspect groups, parent IDs, stacking and inherited visibility/locking before tree edits." },
         {
           tool: "get_scene", args: { summary: true },
@@ -552,7 +562,7 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
         },
         {
           tool: "export_scene", args: { format: "json" },
-          returns: "Scene text in content. JSON preserves the scene. Lua, CSS and SVG are available according to element support. Use the editor's export menu or HTTP API for GIA."
+          returns: "Scene text in content. Use export_artifact for downloads including GIA."
         }
       ],
       editing: "Inspect the scene before editing. Use add_elements, update_elements or remove_elements for one undo step per batch. set_elements replaces all layers. import_source replaces the entire scene."
@@ -763,7 +773,9 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
       inputSchema: { type: "object", properties: {
         ...queryProperties,
         summary: { type: "boolean", default: false, description: "Only canvas, meta and elementCount; omit elements and library" },
-        includeLibrary: { type: "boolean", default: true, description: "Include library presets and saved items" }
+        includeLibrary: { type: "boolean", default: true, description: "Include library presets and saved items" },
+        includeLayers: { type:'boolean',default:true,description:'Include the full layer tree' },
+        includeSpine: { type:'boolean',default:true,description:'Include the source skeleton and all animation keys' }
       } }
     },
     (bridge, args) => {
@@ -771,7 +783,8 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
       if (args.summary === true) return { canvas: scene.canvas, meta: scene.meta, elementCount: scene.elements.length };
       const hasQuery = Object.keys(queryProperties).some((key) => args[key] !== undefined);
       const page = hasQuery ? queryElements(scene, args, scene.elements.length) : null;
-      return { canvas: scene.canvas, meta: scene.meta, ...(scene.spine ? {spine:scene.spine} : {}), layers: layersOf(scene), elements: page?.elements ?? scene.elements,
+      return { canvas: scene.canvas, meta: scene.meta, ...(scene.spine && args.includeSpine!==false ? {spine:scene.spine} : {}),
+        ...(args.includeLayers!==false ? {layers:layersOf(scene)} : {}), elements: page?.elements ?? scene.elements,
         ...(args.includeLibrary !== false ? { library: scene.library } : {}),
         ...(page ? { pagination: { ...page, elements: undefined } } : {}) };
     }
@@ -795,13 +808,19 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
     if (args.motion!==null && (typeof args.motion!=='object' || Array.isArray(args.motion))) throw new Error('Expected a motion or null');
     await bridge.setSpine(structuredClone(args.motion) as NonNullable<SceneDocument['spine']> | null); return {ok:true};
   });
-  register({name:'edit_spine_keys',title:'Edit existing Spine keys',description:'Patch keys on a single bone or slot track in the selected clip. Uses source fields (4.2 rotate: value, 3.8 rotate: angle). Times are seconds. Preserves other fields and commits one undo step.',
-    inputSchema:{type:'object',required:['target','name','property','edits'],properties:{target:{enum:['bones','slots']},name:{type:'string'},property:{type:'string'},edits:{type:'array',items:{type:'object',required:['time','key'],properties:{time:{type:'number'},key:{type:'object'}}}}}}}, async (bridge,args)=>{
+  register({name:'edit_spine_keys',title:'Edit Spine keys',description:'Patch (default), insert or delete keys on one existing track in one undo step. Supply distinct times in seconds. Omit key for delete. Rotation uses value for 4.2 and angle for 3.8.',
+    inputSchema:{type:'object',required:['target','name','property','edits'],properties:{target:{enum:['bones','slots']},name:{type:'string'},property:{type:'string'},edits:{type:'array',minItems:1,items:{type:'object',required:['time'],properties:{time:{type:'number',minimum:0},op:{enum:['patch','insert','delete']},key:{type:'object'}}}}}}}, async (bridge,args)=>{
     const motion=bridge.getScene().spine;
     if (!motion || (args.target!=='bones' && args.target!=='slots')) throw new Error('Expected a bound animation and bones or slots');
     await bridge.editSpine(args.target,String(args.name),String(args.property),args.edits as KeyEdit[]);
     return {ok:true};
   });
+  register({name:'inspect_spine_poses',title:'Inspect Spine poses',annotations:{readOnlyHint:true},
+    description:'Sample 1–64 times in seconds without seeking. Pose rows follow ids: canvas-centred Y-up matrix [a,b,c,d,tx,ty], RGBA multipliers, visible, draw order.',
+    inputSchema:{type:'object',required:['times'],properties:{times:{type:'array',minItems:1,maxItems:64,items:{type:'number',minimum:0}}}}},(bridge,args)=>{
+      if (!Array.isArray(args.times)) throw new Error('Expected a list of sample times');
+      return bridge.sampleSpine(args.times);
+    });
   register({name:'sample_spine_pose', title:'Sample Spine pose',description:'Seek the editor without firing events. Returns layer IDs, canvas-centred Y-up matrices [a,b,c,d,tx,ty], RGBA multipliers, visible and draw-order index in each pose row.',
     inputSchema:{type:'object',required:['time'],properties:{time:{type:'number',minimum:0}}}}, (bridge,args)=>bridge.sampleSpine(Number(args.time)));
   register(
@@ -966,8 +985,20 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
     return bridge.editLayers({ kind: "group", ids: layerIdsArg(args.ids), id: args.id as string | undefined, name: args.name as string | undefined });
   });
   for (const kind of ["ungroup", "remove"] as const) register({ name: `${kind}_layers`, title: `${kind} layers`,
-    description: kind === "ungroup" ? "Ungroup selected groups, preserving geometry, sibling order and effective visibility/lock. One undo step." : "Delete nodes and their complete subtrees, including locked descendants. Explicit IDs allow editing locked layers. One undo step.",
-    inputSchema: { type: "object", required: ["ids"], properties: { ids: idsProperty } } }, (bridge, args) => bridge.editLayers({ kind, ids: layerIdsArg(args.ids) }));
+    description: kind === "ungroup"
+      ? "Ungroup selected groups, preserving geometry, sibling order and effective visibility/lock. One undo step. A group with its own Spine binding is refused with UNBIND_REQUIRED unless allowUnbind:true, because ungrouping would drop that binding."
+      : "Delete nodes and their complete subtrees, including locked descendants. Explicit IDs allow editing locked layers. One undo step.",
+    inputSchema: { type: "object", required: ["ids"], properties: { ids: idsProperty,
+      ...(kind === "ungroup" ? { allowUnbind: { type: "boolean", default: false,
+        description: "Confirm dropping Spine bindings owned by the ungrouped groups." } } : {}) } } }, (bridge, args) => {
+      if (kind === "remove") return bridge.editLayers({ kind, ids: layerIdsArg(args.ids) });
+      if (args.allowUnbind !== undefined && typeof args.allowUnbind !== "boolean") return err("allowUnbind must be boolean");
+      const ids = layerIdsArg(args.ids);
+      const bound = boundGroupIds(bridge.getScene(), ids);
+      if (bound.length && args.allowUnbind !== true) return { ok: false, code: "UNBIND_REQUIRED",
+        error: `Ungrouping would drop Spine bindings for: ${bound.join(", ")}. Pass allowUnbind:true to confirm.` };
+      return bridge.editLayers({ kind, ids });
+    });
   register({ name: "update_layer", title: "Update layer", description: "Rename, show/hide or lock/unlock a group or element. Parent states do not overwrite child states; explicit IDs permit editing locked nodes.",
     inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" }, name: { type: "string" }, visible: { type: "boolean" }, locked: { type: "boolean" } } } }, (bridge, args) => {
     if (typeof args.id !== "string" || !args.id) return err("Missing layer id");
@@ -1103,7 +1134,7 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
       name: "export_scene",
       title: "Export scene",
       description:
-        "Export scene text: css / svg / json / lua. JSON and Lua editor snapshots preserve the complete layer tree. CSS/SVG flatten effectively visible content and retain their format limitations. Lua creates native nested groups, including hidden nodes; configure GROUP_PREFAB_ID with an empty root container template, IMAGE_PREFAB_ID for images/prefabs and TEXTBOX_PREFAB_ID for textboxes. Prefab IDs are defined in PREFAB_IDS. Stretch CSS/SVG bake dimensions into a PNG while keeping source settings for re-import. Visible prefabs require Lua drawing. For binary GIA use the in-app export button.",
+        "Return full css/svg/json/lua text. Prefer export_artifact for downloads and GIA. JSON and Lua retain motion and layers; CSS/SVG flatten visible setup artwork. Lua requires GROUP_PREFAB_ID for groups, IMAGE_PREFAB_ID for images/prefabs and TEXTBOX_PREFAB_ID for textboxes. Prefab IDs are in PREFAB_IDS. Stretch CSS/SVG bake dimensions into PNG while keeping source settings for re-import.",
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       inputSchema: {
         type: "object",
@@ -1132,7 +1163,7 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
       name: "get_canvas_preview",
       title: "Get canvas preview",
       description:
-        "Render without selection outlines. Region uses top-left canvas coordinates, clips to canvas and enlarges to maxSize; full canvas only shrinks. PNG preserves alpha; JPEG uses white matte. Use output:image for image-capable clients, otherwise dataUrl (default).",
+        "Render SETUP artwork via PNG export, without selection outlines. For timed animation or dry runs use render_preview. Region clips to canvas. Use output:image for image-capable clients, otherwise dataUrl (default).",
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       inputSchema: {
         type: "object",
@@ -1180,6 +1211,23 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
     (bridge) => bridge.redo()
   );
 
+  workflow.install(register);
+  register({name:'render_preview',title:'Render artwork or animation frame',
+    description:'Render a live scene or dry-run plan without seeking or selecting. Omit time for setup; specify seconds for animation. Image output is compact for multimodal clients.',
+    annotations:{readOnlyHint:true,untrustedContentHint:true},inputSchema:{type:'object',additionalProperties:false,properties:{planId:planProperty,
+      time:numberProp('Animation seconds',0),maxSize:numberProp('Max edge in pixels',128,2048),region:regionSchema,
+      format:{enum:['png','jpeg']},quality:numberProp('JPEG quality',.1,1),output:{enum:['image','dataUrl'],default:'image'}}}},
+    async (bridge,args)=>{
+      const scene=bridge.getScene(), revision=bridge.context().revision;
+      const {time,format='png',quality=.8,maxSize=512,output='image'}=args;
+      if (time!==undefined && (typeof time!=='number'||!Number.isFinite(time)||time<0)) throw new Error('Invalid time');
+      if (format!=='png'&&format!=='jpeg'||output!=='image'&&output!=='dataUrl') throw new Error('Invalid format or output');
+      if (typeof quality!=='number'||!(quality>=.1&&quality<=1)||typeof maxSize!=='number'||!(maxSize>=128&&maxSize<=2048)) throw new Error('Invalid quality or maxSize');
+      const {renderPreview}=await import('./renderPreview');
+      const {dataUrl,...info}=await renderPreview(scene,{time,format,quality,maxSize:Math.round(maxSize),region:parseRegion(args.region)});
+      return {...info,revision,...(output==='dataUrl'?{dataUrl}:{content:[{type:'image',mimeType:`image/${format}`,data:dataUrl.slice(dataUrl.indexOf(',')+1)}]})};
+    });
+
   Promise.all(registrations).then(
     () => {
       console.info(`[WebMCP] Miliastra image editor tools registered (${registrations.length})`);
@@ -1191,5 +1239,6 @@ export function registerEditorTools(getBridge: () => EditorBridge | null): () =>
 
   return () => {
     controller.abort();
+    workflow.dispose();
   };
 }

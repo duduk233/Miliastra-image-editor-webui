@@ -1,19 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
-import ts from "typescript";
-
-function moduleUrl(path) {
-  const source = readFileSync(new URL(path, import.meta.url), "utf8");
-  const { outputText } = ts.transpileModule(source, {
-    compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext }
-  });
-  return `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`;
-}
-
-const libraryUrl = moduleUrl("../src/imageLibrary.ts");
-const prefabLibraryUrl = moduleUrl("../src/prefabLibrary.ts");
-const library = await import(libraryUrl);
+import {loadEditor,parserTools} from './loadEditor.mjs';
+const library = await loadEditor('imageLibrary');
 // 独立的最小测试样例，不读取或复制生产素材字典，也不用于运行时兜底。
 const descriptions = [
   { assetID: 100006, description: "测试圆环", uses: ["avatar.frame"] },
@@ -327,14 +315,11 @@ test("catalog refresh and AI tools share the enriched index", async () => {
     await library.loadLibraryCatalog({ refresh: true });
     assert.equal(calls[1][0], "/api/library/catalog?refresh=1");
 
-    const toolsSource = readFileSync(new URL("../src/webmcp.ts", import.meta.url), "utf8");
-    const transpiled = ts.transpileModule(toolsSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText.replace('"./sceneLayers"', JSON.stringify(moduleUrl("../src/sceneLayers.ts")));
-    const toolsUrl = `data:text/javascript;base64,${Buffer.from(transpiled.replace('"./imageLibrary"', JSON.stringify(libraryUrl)).replace('"./prefabLibrary"', JSON.stringify(prefabLibraryUrl)).replace('"./imageStretch"', JSON.stringify(moduleUrl("../src/imageStretch.ts"))).replace('"./rotation"', JSON.stringify(moduleUrl("../src/rotation.ts"))).replace('"./luaMask"', JSON.stringify(moduleUrl("../src/luaMask.ts")))).toString("base64")}`;
     const definitions = new Map();
     const originalDocument = globalThis.document;
     globalThis.document = { modelContext: { registerTool: async (definition) => definitions.set(definition.name, definition) } };
     try {
-      const tools = await import(toolsUrl);
+      const tools = await parserTools();
       const dispose = tools.registerEditorTools(() => ({}));
       const search = definitions.get("search_assets");
       assert.equal(search.annotations.readOnlyHint, true);

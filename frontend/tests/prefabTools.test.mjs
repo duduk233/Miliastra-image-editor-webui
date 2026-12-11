@@ -1,18 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import ts from "typescript";
-
-function moduleUrl(path, replacements = []) {
-  let text = ts.transpileModule(readFileSync(new URL(path, import.meta.url), "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext } }).outputText;
-  for (const [from, to] of replacements) text = text.replace(JSON.stringify(from), JSON.stringify(to));
-  return `data:text/javascript;base64,${Buffer.from(text).toString("base64")}`;
-}
-const prefabUrl = moduleUrl("../src/prefabLibrary.ts");
-const assetsUrl = moduleUrl("../src/imageLibrary.ts");
-const stretchUrl = moduleUrl("../src/imageStretch.ts");
-const library = await import(assetsUrl);
-const tools = await import(moduleUrl("../src/webmcp.ts", [["./prefabLibrary", prefabUrl], ["./imageLibrary", assetsUrl], ["./imageStretch", stretchUrl], ["./rotation", moduleUrl("../src/rotation.ts")], ["./luaMask", moduleUrl("../src/luaMask.ts")], ["./sceneLayers", moduleUrl("../src/sceneLayers.ts")]]));
+import {loadEditor,parserTools} from './loadEditor.mjs';
+const library = await loadEditor('imageLibrary');
+const tools = await parserTools();
 
 test("layer tools validate commands and insertion targets before editing", async () => {
   const old = globalThis.document, definitions = new Map(), commands = [];
