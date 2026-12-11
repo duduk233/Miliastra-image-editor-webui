@@ -7,9 +7,10 @@
 | 模块 | 入口 |
 |---|---|
 | 页面、场景状态与历史 | `frontend/src/App.tsx` |
-| 人类多选与键盘操作 | `editorSelection.ts`、`ShortcutHelp.tsx` |
+| 多选、命中、对齐与键盘操作 | `editorSelection.ts`、`layerInteraction.ts`、`alignLayers.ts`、`ShortcutHelp.tsx` |
+| 图层菜单、AI 编辑范围和改动对比 | `LayerMenu.tsx`、`layerAi.ts`、`LayerReview.tsx` |
 | 图层树、分组与片段复制 | `sceneLayers.ts`、`LayerTree.tsx`；后端 `scene_layers.py`、`lua_layers.py` |
-| 页面 AI 工具 | `webmcp.ts` |
+| 页面 AI 工具 | `webmcp.ts` 注册和解析参数；`aiWorkflow.ts` 管版本、预演、提交与撤回；`sceneDraft.ts` 处理草稿编辑；`sceneInspection.ts` 分析和对比；`renderPreview.ts` 离屏取图 |
 | 图片和元件目录 | 前端 `imageLibrary.ts` / `prefabLibrary.ts`；后端同名模块 |
 | 图片类型与切片 | `imageStretch.ts`、`SlicedSprite.tsx`、`ImageAssetControls.tsx`；后端 `image_stretch.py` |
 | 蒙版编辑与预览 | `LuaMaskInspector.tsx`、`MaskImagePicker.tsx`、`maskPreview.ts`、`maskGuides.ts`、`useMaskPreview.ts` |
@@ -91,7 +92,7 @@ Lua API 核对来源为[官方页面](https://act.mihoyo.com/ys/ugc/tutorial/det
 
 ## 接口入口
 
-`POST /api/import` 接收 `{sourceType,content,sourceName?}`，返回 `{scene,warnings}`。
+`POST /api/import` 接收 `{sourceType,content,sourceName?}`，返回 `{scene,warnings}`。`POST /api/scene/validate` 接收 `{scene}`，检查场景和动作，不导出文件。AI 预演与提交共用这条校验路径，异步请求结束后再检查编辑器版本。
 
 `POST /api/export/{json|css|svg|lua|png|gia|container-node}` 接收 `{scene,giaGroupName?}`。`container-node` 返回客户端「容器节点」控件模板 GIA；`gia` 仍是素材组资产。普通场景可经 PNG 出口验证导入后的渲染；受限场景查看网页截图。
 

@@ -14,7 +14,7 @@ Open the page and start; there is nothing to install. Edit by hand, or let a Web
 2. Drag, resize and rotate elements on the canvas. Edit text, colors, image types and masks in the **Properties** panel. Shift-click or drag on empty space to select several elements.
 3. Choose **Export → JSON** to keep an editable copy. Choose **GIA** or **Lua** to use the result in the game editor.
 
-The **Quick start** tour opens on your first visit. Reopen it any time with **Help** in the top bar.
+The welcome screen opens on your first visit. Reopen it with **Quick start** on the empty canvas, or use **Help** in the top bar for guides and shortcuts.
 
 > **The editor does not save your work automatically.** **Save & Apply** (also `Ctrl/⌘+S`) only syncs the elements on the canvas to the code preview and the library's **Saved Elements**, so you can reuse them later. It does not write a file. Export your work before you reload or close the page.
 
@@ -48,20 +48,27 @@ Existing JSON imports directly: files without `layers` become flat trees ordered
 Use `Ctrl` on Windows/Linux or `⌘` on macOS.
 
 - Shift-click: add/remove canvas selections; Shift-click in Layers: select a range.
+- Alt/Option-click: cycle through overlapping elements. Alt/Option-drag: duplicate. F2: rename.
 - Drag empty space: marquee selection. Space-drag or middle-drag: pan the view.
 - `Ctrl/⌘+A`, `C`, `X`, `V`, `D`: select all, copy, cut, paste, duplicate.
 - `Ctrl/⌘+G`: group consecutive siblings; `Ctrl/⌘+Shift+G`: ungroup. `Ctrl/⌘+Shift+L`: toggle locking. Drag tree rows to reorder or reparent.
 - Arrow keys: move 1px; Shift+arrow: 10px. Delete removes selected elements.
 - `Ctrl/⌘+Z`: undo; `Ctrl/⌘+Shift+Z` or `Ctrl/⌘+Y`: redo.
-- Click **Shortcuts** or press `?` for the full list. Text fields and dialogs keep their own keys.
+- Open **Help → Shortcuts** or press `?` for the full list. Text fields and dialogs keep their own keys.
 
-At levels with two or more groups, click selects a group and double-click enters it. With only one group, click selects its contents directly. The Layers panel can select any node, including locked ones. Locking prevents canvas selection and dragging; explicit property edits remain available. Adding or pasting inserts above the selected node at the same level. With no selection, content goes to the top of the entered group or canvas root. Save & Apply saves root elements and complete root groups as independent reusable items.
+Search Layers by name, text, color or asset ID. Hover to locate an object on the canvas, or right-click it to reveal it in Layers. Multi-select to align, distribute, hide or lock layers in one undo step. At levels with two or more groups, click selects a group and double-click enters it. With only one group, click selects its contents directly. Use the breadcrumb to isolate the current group or exit it. Locking prevents canvas selection and dragging; explicit property edits remain available.
+
+Adding or pasting inserts above the selected node at the same level. With no selection, content goes to the top of the entered group or canvas root. Save & Apply saves root elements and complete root groups as independent reusable items.
 
 ## Use with AI / WebMCP
 
 If your browser or AI client supports WebMCP, you can hand the canvas over to an AI. It can search assets, look at the canvas, edit in bulk, import, export and undo. Once the editor is open, ask it to call `get_editor_guide` for examples of reading the canvas, layers, assets and previews. Then describe what you want it to do in that tab, for example:
 
 > Keep the existing artwork and make a 600×400 title card with a dark background, three image elements and a centered title. Export JSON when finished.
+
+Start with `get_editor_context` for selection and revision. Stage a mixed edit with `apply_operations` and `dryRun:true`, inspect a frame with `render_preview`, then commit the returned plan in one undo step. `revert_edit` protects subsequent edits. `export_artifact` downloads files without sending their contents through the chat.
+
+Right-click a group and choose **Limit AI to this group** to restrict WebMCP edits. The Layers panel shows the active scope and the latest AI edit. You can filter changed layers, compare before and after, or revert that edit. View filters and scope are local to the open editor.
 
 The AI works on the open page; this project does not provide a standalone MCP server. If the AI does not find any tools, check that the browser integration exposes `document.modelContext.registerTool`. Ordinary browsers can still use the editor manually.
 

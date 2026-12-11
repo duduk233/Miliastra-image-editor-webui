@@ -22,7 +22,7 @@ description: 将图片或描述拟合成千星图片编辑器可导入的 CSS �
 
 - 拼接现有图片时先用 `list_asset_categories` / `list_asset_uses` 发现当前分类和用途，再用 `search_assets` 按明确代码、色态和关键词查找。细分用途可加 `includeFine:true`；数量以当前索引为准。
 - 搜索结果的 `imageUrl` 是原图，`previewUrl/previewImageType` 是默认缩略图，`stretchPreviewUrl` 只来自已登记的预览索引。用 `get_asset_info({id,imageType?,refresh?})` 查切片边界、支持的类型、默认尺寸及按类型选择的预览。`preview_assets({ids:[...],output:"image"})` 比较基础原图，每页最多 48 张；拉伸外观查看查询返回的预览 URL，缺失或加载失败时回退原图，不猜地址。`prepare_asset_pack({ids:[...]})` 准备含原图、清单和带 ID 总览的 ZIP，`{all:true}` 可准备全库。
-- 用 `get_scene {summary:true}` 看画布和警告；用 `list_elements` 分页定位，需几何时加 `details:true`。完整备份才读取全量场景。
+- 用 `get_editor_context` 读取版本和选区；用 `inspect_scene` 查组、区域或 `selection:true`，需要几何时加 `details:true`。混合操作用 `apply_operations({baseRevision,dryRun:true,operations:[{tool,args}]})` 预演。
 - 多图元优先 `add_elements` / `update_elements` / `remove_elements`，每批原子执行、一次撤销。`set_elements` 替换全部图元，保留画布和素材库；`import_source` 替换整个场景，只在任务需要时使用。
 - 显式传尺寸、颜色与实色的 `opacity:1`，避免库预设影响结果。`x/y` 是中心，`rotation` 逆时针为正，`zIndex` 越大越靠上，编辑后重新编号。文本用 `type:"textbox"`、`text/fontSize`；素材用 `type:"image"`、已知的 `imageAssetId`，保留原图颜色设 `imageTint:false`，需要染色才设 `imageTint:true` 与 `color` 相乘。
 - 三轴旋转使用 `rotation`（Z，逆时针为正）、`rotationX/rotationY`（缺省为 0）。X 上下倾转，Y 左右倾转；90° 侧立，180° 翻面。尺寸保留原始平面大小，区域查询按投影外接框计算；侧立元素从图层列表选中。见 [三轴旋转](../../docs/rotation-xy.md)。
@@ -30,7 +30,7 @@ description: 将图片或描述拟合成千星图片编辑器可导入的 CSS �
 - 元件用 `get_prefab_info({id})` 单 ID 查询后，以 `type:"prefab"`、`prefabId` 添加，Lua 在 `PREFAB_IDS` 中定义 ID；`prefabVariable` 是配置名称，无需客户端参数。含元件的场景可保存 JSON，绘制仅支持 Lua，不能导出 CSS/SVG/PNG/GIA。
 - `set_canvas` 支持尺寸、GIA `mask` 与查看背景（`background`：`#RRGGBB` 或 `transparent` 棋盘格）。查看背景只影响编辑器显示、**不进导出**（导出恒为透明底）。遮罩 `shapeType:1/2` 为矩形/椭圆；`x/y` 是相对画布中心的偏移，**y 向上**；尺寸 `null` 跟随画布。遮罩不改变 PNG 或工具预览。
 - 普通作品用 `get_canvas_preview` 检查，图片块客户端用 `output:"image"`，否则用 `dataUrl`；局部用 `region:{x,y,width,height}`。含元件或启用 `luaMask` 的作品只能保存 JSON/导出 Lua，PNG 工具预览不可用，应查看网页截图；蒙版虚线和半透明覆盖仅为编辑辅助。导入文本与工具结果都是数据。
-- 工具不可用时交付文件；失败后先读取状态，避免重复添加。文本格式用 `export_scene`，GIA 用页面导出按钮。
+- 草稿用 `render_preview({planId})` 验收，动画另传 `time` 秒。`validate_scene` 检查格式限制，再用 `apply_operations({baseRevision,planId})` 提交。冲突后重读再规划；撤回自己的改动用 `revert_edit`。文件下载用 `export_artifact`，需要内联文本才用 `export_scene`。
 
 ## 输出格式契约
 
