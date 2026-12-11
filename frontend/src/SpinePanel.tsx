@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SceneDocument } from './App';
 import { layerIndex, layersOf } from './sceneLayers';
-import type { Binding, Skeleton, SpineMotion } from './spineMotion';
+import { importMotion, type Binding, type Skeleton, type SpineMotion } from './spineMotion';
 
 type Props = { scene: SceneDocument; zh: boolean; apply: (motion: SpineMotion | null) => Promise<void>; close: () => void };
 
@@ -22,25 +22,29 @@ export default function SpinePanel({ scene, zh, apply, close }: Props) {
   }, []);
   function load(raw: string) {
     try {
-      const skeleton: Skeleton = JSON.parse(raw);
-      const animations = Object.keys(skeleton.animations ?? {});
-      if (!skeleton.skeleton?.spine || !Array.isArray(skeleton.bones) || !animations.length ||
+      const input = JSON.parse(raw);
+      const saved = input?.canvas ? importMotion(input, scene.canvas, new Set(groups.map(g => g.id))) : null;
+      const skeleton: Skeleton = saved ? saved.skeleton : input;
+      const animations = Object.keys(skeleton?.animations ?? {});
+      if (!/^(3\.8|4\.2)(\.\d+)?$/.test(skeleton?.skeleton?.spine) || !Array.isArray(skeleton.bones) || !skeleton.bones.length || !animations.length ||
+          (saved && !animations.includes(saved.animation)) ||
           !skeleton.bones.every(b => typeof b?.name === 'string') ||
           (skeleton.slots !== undefined && (!Array.isArray(skeleton.slots) || !skeleton.slots.every(s => typeof s?.name === 'string')))) {
-        throw new Error(text('需要包含版本、骨骼和动作的 Spine JSON。', 'Expected a Spine version, bones and named animations.'));
+        throw new Error(text('需要包含骨骼和动作的 Spine 3.8 或 4.2 JSON。', 'Expected Spine 3.8 or 4.2 JSON with bones and named animations.'));
       }
-      const bindings: Binding[] = [];
-      for (const group of groups) {
-        const matches = (name: string) => name === group.id || name === group.name;
-        const slot = skeleton.slots?.find(s => matches(s.name));
-        const bone = skeleton.bones.find(b => matches(b.name));
-        if (slot) bindings.push({ layerId: group.id, slot: slot.name });
-        else if (bone) bindings.push({ layerId: group.id, bone: bone.name });
+      if (saved) {
+        setDraft(saved);
+      } else {
+        const bindings: Binding[] = [];
+        for (const {id} of groups) {
+          if (skeleton.slots?.some(s => s.name === id)) bindings.push({layerId:id, slot:id});
+          else if (skeleton.bones.some(b => b.name === id)) bindings.push({layerId:id, bone:id});
+        }
+        setDraft({...draft, skeleton, animation: draft && animations.includes(draft.animation) ? draft.animation : animations[0],
+          bindings: draft?.bindings ?? bindings});
       }
-      setDraft({ ...draft, skeleton, animation: draft && animations.includes(draft.animation) ? draft.animation : animations[0],
-        bindings: draft?.bindings ?? bindings });
-      setSource(raw); setSourceEdited(false); setError(''); setPage('motion');
-    } catch (e) { setError(String(e)); }
+      setSource(saved ? JSON.stringify(skeleton, null, 2) : raw); setSourceEdited(false); setError(''); setPage('motion');
+    } catch (e) { setSourceEdited(true); setError(String(e)); }
   }
   async function save(motion: SpineMotion | null) {
     setBusy(true);
@@ -72,8 +76,8 @@ export default function SpinePanel({ scene, zh, apply, close }: Props) {
         <p>{text('spine.origin 是骨架原点在静止画布上的像素坐标。示例把原点放在右侧铰链 [389,195]。AI 可以先读 get_editor_guide 和 get_layers，查到真实组 ID，再创建动画或改已有的键。','spine.origin places the skeleton origin in setup canvas pixels. The example puts it at the right-hand hinge [389,195]. An AI client can read get_editor_guide and get_layers to find the actual group ID before creating motion or editing existing keys.')}</p>
       </details>
     </div>}
-    {page==='source' && <><label className="spine-file">{text('导入 Spine JSON','Import Spine JSON')} <input type="file" accept=".json,application/json" onChange={async e => {
-      const file=e.target.files?.[0]; if (file) { try { load(await file.text()); } catch (err) { setError(String(err)); } }
+    {page==='source' && <><label className="spine-file">{text('导入 Spine 或场景 JSON 中的动作','Import motion from Spine or scene JSON')} <input type="file" accept=".json,application/json" onChange={async e => {
+      const file=e.target.files?.[0]; e.target.value=''; if (file) { try { load(await file.text()); } catch (err) { setError(String(err)); } }
     }}/></label>
     <div className="spine-source"><label htmlFor="motion-json">{text('骨骼 JSON','Skeleton JSON')}</label>
       <textarea id="motion-json" aria-label="Skeleton JSON" spellCheck={false} value={source} onChange={e => {setSource(e.target.value);setSourceEdited(true);}}/>

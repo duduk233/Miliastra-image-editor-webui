@@ -1,6 +1,11 @@
 # Spine JSON 图层动画
 
-在空白画布点「打开飞船动画示例」即可观看《月港 · 开舱检查》。把播放条拖到 1.5 秒，可以看到邮艇的玻璃舱盖打开、座椅露出、绿色信号灯亮起。点「静止姿态」可回到图层编辑。机身和舷窗的椭球从固定侧视相机投影成椭圆，与其他部件一起用 qx 0.2.0 插件导出，整幅画共 107 个图元。可在 [Blender 工程](../demo/shuttle-hatch.blend) 修改模型，或直接打开[带动作的编辑器场景](../demo/shuttle-hatch.json)。
+从「导入」打开场景 JSON，或在编辑器网址末尾加上下方对应的 `?demo=…`。点击「静止姿态」可回到图层编辑。
+
+- [渡月](../demo/moon-crane.json) `?demo=moon-crane`：110 个图元，6 秒。拖到 1.08 秒看纸鹤压翼，留意金色水光和山腰雾气的移动速度。
+- [逐日](../demo/solar-skiff.json) `?demo=solar-skiff`：116 个图元，5 秒。比较 1.6 秒和 2.25 秒的机身俯仰、尾流长度和地平线位置。
+- [月港](../demo/shuttle-hatch.json) `?demo=shuttle-hatch`：107 个图元，1.5 秒时玻璃舱盖打开、座椅露出、绿色信号灯亮起。可在 [Blender 工程](../demo/shuttle-hatch.blend) 修改模型。
+- [云海巡光](../demo/sky-lens.json) `?demo=sky-lens`：97 个图元，4 秒。用光圈的眨眼动作检查非均匀缩放。
 
 从「导入」打开 [35° 座舱示例](../demo/spine-hatch.json)，点播放条的「播放」，或者将时间拖到 0.75 秒。舱盖绕右侧铰点打开，保持到 1.25 秒，然后合上。点「静止姿态」回到图层编辑。
 
@@ -18,6 +23,21 @@
 | 时间事件 | 游戏脚本可实现 `OnSpineEvent(name, intValue, floatValue, stringValue)`。跨越键时触发，每轮从头播放会再次触发；拖动网页播放头只看姿态。 |
 | IK、路径跟随、动作过渡、网格变形 | 4.2 骨架可用下方离线工具烘焙，再导入结果。网格每个三角面需要对应的 qx 图元组，纹理需自行准备。 |
 | 千星进度填充 | 在「高级 → 蒙版」启用蒙版和进度填充，在槽位绑定中选「填充量」。该槽的 alpha 值驱动组内启用填充的控件，沿用各自的直线或径向填充方向。 |
+
+### 从 Blender 直接烘焙动作
+
+打开 [云海巡光](../demo/sky-lens.json) 或访问 `?demo=sky-lens`。侧翼、机身、光圈和镜面分成 5 个运动组，整件作品 97 个图元。拖到 0.5 秒看上浮，到 1.53 秒看光圈闭合，4 秒回到起点。
+
+Blender to qx JSON 0.4.0 的「分层 UI · 正交」可勾选「烘焙 Spine 动画」。当前帧提供造型，时间轴提供动作。先让所有附件在装配帧可见，为每个独立运动部件建集合，给共用转轴的物体设置同一父空物体。导出的 JSON 可直接从编辑器左侧「导入」打开。自动生成的骨名采用集合 ID，原点在画布中心，铰链偏移在骨骼自身。按面转动且会露出新侧面的物体要拆分或准备多视角附件。
+
+### 从 Blender 更新造型，复用动作
+
+1. 按活动部件划分集合。使用「初始化集合图层 ID」，保存工程。集合的 `qx_layer_id` 对应动画的 `layerId`，改显示名时保留该值。飞船已设好 `canopy` 和 `lamp`。
+2. 在装配帧让所有附件可见，转动部件回到静止姿态。飞船用 **第 -1 帧**，第 0 帧灯已隐藏。选择「分层 UI · 正交」，640 × 360，关闭实色背景，合并共面角度 0，防缝 0.45 px。另存为新 JSON。
+3. 先在左侧「导入」加载新造型，再到「图层动画 → 骨骼文件」选择之前保存的**带动作场景 JSON**。检查原点后点「应用并预览」。只复用 `spine`，包括关键帧、原点、循环和绑定。画布尺寸必须相同，目标组 ID 必须存在且不能重复绑定。
+4. 改过转轴或构图时，查导出报告的 `pivots`。复用飞船网页示例的 `hinge` 动作时，骨骼自身无偏移，可将 `舱盖铰链` 的 `[389,195]` 直接填为原点。检查 0 秒闭合、1.1 秒开到 42° 并亮灯、2.35 秒熄灯和 3.1 秒归位。
+
+Blender 导出当前帧的造型，Spine JSON 提供动作。若直接导入原始骨骼文件，首次绑定按组 ID 与槽名或骨名精确匹配，也可手动选择。
 
 ### 烘焙 4.2 动作
 
@@ -40,4 +60,14 @@ edit_spine_keys({target:'bones', name:'hinge', property:'rotate',
 sample_spine_pose({time:1})
 ```
 
-`sample_spine_pose` 更新当前画面，返回每个绑定组的仿射矩阵、RGBA 倍率、显隐和层序。`get_canvas_preview` 仍返回静止画布。导出 Lua 用 `export_scene({format:'lua'})`。
+要在已有轨道上插键或删键，给每项指定 `op`。默认 `patch` 修改已有键。一次调用中的时刻不能重复，整批可撤销。先用 `inspect_scene({bone:'hinge',property:'rotate'})` 查这一条轨道，保留曲线和其他动作。槽位轨道用 `slot` 代替 `bone`。
+
+```js
+edit_spine_keys({target:'bones', name:'hinge', property:'rotate',
+  edits:[{op:'insert',time:0.6,key:{value:-20}},{op:'delete',time:0.75}]})
+inspect_spine_poses({times:[0,0.6,1,1.25]})
+```
+
+`inspect_spine_poses` 一次读取 1 到 64 个时刻，保持播放头不动。`sample_spine_pose` 更新当前画面。两者的姿态按 `ids` 顺序排列，每行包含以画布中心为原点、Y 向上的仿射矩阵、RGBA 倍率、显隐和层序。
+
+`render_preview({time:1})` 生成第 1 秒画面，不移动播放头。把改键放入 `apply_operations` 里预演后，可传 `planId` 查看草稿同一时刻的画面。省略 `time` 或调用 `get_canvas_preview` 返回静止画布。用 `export_artifact({format:'lua',download:true})` 下载脚本。[预演、提交与按编号撤回](webmcp.md#先预演再提交)

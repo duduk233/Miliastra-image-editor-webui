@@ -4,20 +4,21 @@ import { useMaskPreview } from "./useMaskPreview";
 import { useI18n } from "./i18n";
 import { rotationCss } from "./rotation";
 import { MASK_POLYGONS } from "./maskShapes";
-import type { MaskPreview } from "./maskPreview";
+import type { MaskPreview, MaskParentScale } from "./maskPreview";
 import { luaMaskActive, luaMaskOf, maskPreviewable } from "./luaMask";
 
-export function LuaMaskPreview({ element, appearance, children, guides = false, zoom = 1, editing = false }: {
+export function LuaMaskPreview({ element, appearance, children, guides = false, zoom = 1, editing = false, parentScale }: {
   element: SceneElement; appearance: CSSProperties; children: ReactNode;
   guides?: boolean;
   zoom?: number;
   editing?: boolean;
+  parentScale?: MaskParentScale;
 }) {
   const mask = element.luaMask;
   // 未启用时，编辑中的选中图元仍按当前配置实时预览；状态标识显示在属性面板。
   const previewing = editing && !luaMaskActive(mask) && maskPreviewable(mask);
   const value = previewing ? { ...luaMaskOf(mask), enabled: true } : mask;
-  const { preview, loading, failed } = useMaskPreview(element, value, guides);
+  const { preview, loading, failed } = useMaskPreview(element, value, guides, parentScale);
   const { t } = useI18n();
   const visual = <div className="shape-content" style={{ ...appearance, position: "absolute", left: "50%", top: "50%",
     width: element.width, height: element.height, transform: `translate(-50%, -50%) ${rotationCss(element)}`,

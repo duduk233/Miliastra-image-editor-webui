@@ -52,14 +52,17 @@ export function normalizeSceneLayers(scene: SceneDocument): SceneDocument {
   const elements = new Map(scene.elements.map(e => [e.id, e]));
   if (elements.size !== scene.elements.length) throw new Error("Duplicate element id");
   const seen = new Set<string>();
-  function reconcile(nodes: LayerNode[], depth = 0): LayerNode[] {
+  const bound = new Set(scene.spine?.bindings.map(binding=>binding.layerId));
+  function reconcile(nodes: LayerNode[], depth = 0, motionParent = false): LayerNode[] {
     if (depth > MAX_LAYER_DEPTH) throw new Error("Layer nesting is too deep");
     return nodes.flatMap<LayerNode>(node => {
       if (seen.has(node.id)) throw new Error(`Duplicate layer id: ${node.id}`);
       seen.add(node.id);
       if (node.kind === "group") {
         if (elements.has(node.id)) throw new Error(`Group/element id collision: ${node.id}`);
-        return [{ ...node, children: reconcile(node.children, depth + 1) }];
+        const animated = bound.has(node.id);
+        if (motionParent && animated) throw new Error(`动画组不可嵌套 / Nested bound groups would transform twice: ${node.id}`);
+        return [{ ...node, children: reconcile(node.children, depth + 1, motionParent || animated) }];
       }
       return elements.has(node.id) ? [node] : [];
     });

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadMaskAsset, subscribeMaskAssets, type MaskAsset } from "./maskAssets";
 import { luaMaskActive, luaMaskOf, type LuaMask } from "./luaMask";
-import { createMaskPreview, type PreviewGeometry } from "./maskPreview";
+import { createMaskPreview, type PreviewGeometry, type MaskParentScale } from "./maskPreview";
 import { isBasicMask } from "./maskShapes";
 
-export function useMaskPreview(element: PreviewGeometry, value?: LuaMask | null, guides = false) {
+export function useMaskPreview(element: PreviewGeometry, value?: LuaMask | null, guides = false, parentScale?: MaskParentScale) {
   const mask = luaMaskOf(value), active = luaMaskActive(mask);
   // Progress fill alone does not read the mask image.
   const usesMaskImage = Boolean(mask.enabled || mask.enableSoftEdge) && !isBasicMask(mask.imageId);
@@ -21,14 +21,14 @@ export function useMaskPreview(element: PreviewGeometry, value?: LuaMask | null,
   }, [active, usesMaskImage, mask.imageId, revision]);
   const asset = loaded?.id === mask.imageId ? loaded.asset : undefined;
   const result = useMemo(() => {
-    try { return { preview: createMaskPreview(element, mask, asset, guides), failed: false }; }
+    try { return { preview: createMaskPreview(element, mask, asset, guides, parentScale), failed: false }; }
     catch { return { preview: null, failed: true }; }
   }, [element.width, element.height, element.rotation, element.rotationX, element.rotationY, element.type,
     element.textBox?.scaleX, element.textBox?.scaleY, mask.enabled, mask.enableSoftEdge, mask.imageId, mask.imageType,
     mask.width, mask.height, mask.offsetX, mask.offsetY, mask.reverseMaskArea, mask.softEdgeMode,
     mask.softEdgeWidthX, mask.softEdgeWidthY, mask.horizontalSoftRange, mask.verticalSoftRange,
     mask.enableFill, mask.fillType, mask.fillHorizontalType, mask.fillVerticalType,
-    mask.fillRadial90Type, mask.fillRadialType, mask.fillAmount, asset, guides]);
+    mask.fillRadial90Type, mask.fillRadialType, mask.fillAmount, asset, guides, parentScale?.x, parentScale?.y]);
   const failed = active && (result.failed || Boolean(loaded?.id === mask.imageId && loaded.failed));
   const loading = active && usesMaskImage && !asset && !failed;
   return { ...result, failed, loading, metadata: asset?.metadata, retry: () => setRevision(n => n + 1) };

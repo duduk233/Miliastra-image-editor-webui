@@ -27,6 +27,7 @@ local function control(kind, parent)
     return c
 end
 script = {object=control('root')}
+function script:EnableUpdate(enabled) self.updating = enabled end
 script.object.visible, script.object.active = true, true
 game = {
     InstantiateClientUIControl=function(id, parent)
@@ -56,6 +57,24 @@ function effective(c) return c.visible and (not c.parent or effective(c.parent))
 const configured = source.replace('local IMAGE_PREFAB_ID = 0', 'local IMAGE_PREFAB_ID = 11')
   .replace('local TEXTBOX_PREFAB_ID = 0', 'local TEXTBOX_PREFAB_ID = 22').replace('local GROUP_PREFAB_ID = 0', 'local GROUP_PREFAB_ID = 33');
 const run = vm(configured);
+if (process.argv[4] === 'sky-lens') {
+  run(`OnStart(); assert(script.updating and #errors==0, table.concat(errors,'|'))
+  local iris, shell = GetPrimitiveGroup('iris'), GetPrimitiveGroup('shell')
+  assert(iris and shell and iris.visible)
+  local function check(t)
+    local outer = iris.parent
+    local sx,sy = table.unpack(outer.SetLocalScaleValue)
+    assert(math.abs(sx*sy-t)<.002, 'iris scale: '..sx*sy)
+  end
+  check(1)
+  OnUpdate(.5); assert(shell.parent.SetAnchoredPositionValue[2]>9)
+  OnUpdate(46/30-.5); check(.07)
+  OnUpdate(4-46/30); check(1)
+  assert(math.abs(shell.parent.SetAnchoredPositionValue[2])<.01)
+  OnStart(); assert(#errors==0 and #script.object.children==6,table.concat(errors,'|'))`);
+  console.log('PASS: Sky Lens group transform, blink, loop and restart');
+  process.exit(0);
+}
 run(`reenter=true; OnStart(); assert(#controls == 6 and #errors == 0, table.concat(errors, '|'))
 local outer, inner = GetPrimitiveGroup('outer'), GetPrimitiveGroup('inner')
 assert(outer == controls[1] and inner == controls[2])

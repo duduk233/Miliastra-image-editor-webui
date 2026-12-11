@@ -9,5 +9,9 @@ __pycache__
 *.pyo
 *.pyd
 *.log
-demo
+demo/*
+!demo/shuttle-hatch.json
+!demo/sky-lens.json
+!demo/moon-crane.json
+!demo/solar-skiff.json
 docs

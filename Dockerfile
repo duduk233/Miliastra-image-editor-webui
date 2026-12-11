@@ -6,6 +6,7 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 
 COPY frontend ./
+COPY demo/shuttle-hatch.json demo/sky-lens.json demo/moon-crane.json demo/solar-skiff.json /app/demo/
 RUN npm run build
 
 FROM python:3.13-slim
