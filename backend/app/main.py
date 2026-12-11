@@ -20,7 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, StrictBool, StrictInt, model_validator
+from pydantic import BaseModel, Field, StrictBool, StrictInt, ValidationError, model_validator
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont, PngImagePlugin
 
 from . import client_ui_export, image_library, image_stretch, lua_scene, prefab_library
@@ -307,6 +307,12 @@ class ExportRequest(BaseModel):
     giaGroupName: str = Field(default_factory=default_gia_group_name)
 
 
+class SceneValidationResponse(BaseModel):
+    ok: Literal[True] = True
+    animationValid: bool | None = None
+    warnings: list[str] = Field(default_factory=list)
+
+
 class AssetPackRequest(BaseModel):
     ids: list[StrictInt] | None = None
     all: StrictBool = False
@@ -479,30 +485,45 @@ def library_contact_sheet_post(selection: ContactSheetRequest) -> Response:
     )
 
 
+def scene_validation_error(source: str, exc: ValidationError) -> HTTPException:
+    """Turn a Pydantic import failure into a stable, readable 400 instead of a 500."""
+    details = []
+    for item in exc.errors(include_url=False)[:5]:
+        location = ".".join(str(part) for part in item.get("loc", ()))
+        message = item.get("msg") or "Invalid value"
+        details.append(f"{location}: {message}" if location else message)
+    label = {"json": "JSON", "css": "CSS", "svg": "SVG", "lua": "Lua"}.get(source, source.upper())
+    return HTTPException(status_code=400, detail=f"{label} import validation failed: {'; '.join(details)}")
+
+
 @app.post("/api/import", response_model=ImportResponse)
 def import_scene(request: ImportRequest) -> ImportResponse:
     if request.sourceType not in IMPORT_SOURCE_TYPES:
         raise HTTPException(status_code=400, detail="Unsupported sourceType")
 
-    if request.sourceType == "json":
-        scene = parse_json_scene(request.content)
-    elif request.sourceType == "css":
-        scene = parse_css_scene(request.content)
-    elif request.sourceType == "lua":
-        scene = parse_lua_scene(request.content)
-    else:
-        scene = parse_svg_scene(request.content)
+    try:
+        if request.sourceType == "json":
+            scene = parse_json_scene(request.content)
+        elif request.sourceType == "css":
+            scene = parse_css_scene(request.content)
+        elif request.sourceType == "lua":
+            scene = parse_lua_scene(request.content)
+        else:
+            scene = parse_svg_scene(request.content)
 
-    if request.sourceName:
-        scene.meta.sourceName = request.sourceName
+        if request.sourceName:
+            scene.meta.sourceName = request.sourceName
 
-    scene, _ = resolve_scene_image_types(scene)
+        scene, _ = resolve_scene_image_types(scene)
+    except ValidationError as exc:
+        raise scene_validation_error(request.sourceType, exc) from exc
     return ImportResponse(scene=scene, warnings=scene.meta.warnings)
 
 
 @app.post("/api/export/json")
 def export_json(request: ExportRequest) -> Response:
-    scene, _ = resolve_scene_image_types(normalize_scene(request.scene))
+    scene, _ = validate_scene_document(request.scene)
+    scene, _ = resolve_scene_image_types(scene)
     content = json.dumps(scene.model_dump(), ensure_ascii=False, indent=2)
     return download_text(content, "scene.json", "application/json; charset=utf-8")
 
@@ -537,9 +558,8 @@ def export_lua(request: ExportRequest) -> Response:
     return download_text(content, "scene.lua", "text/plain; charset=utf-8")
 
 
-@app.post("/api/spine/preview")
-def spine_preview(request: ExportRequest):
-    scene = request.scene
+def compile_scene_motion(scene: SceneDocumentModel):
+    """Compile the scene's Spine binding once and surface failures as readable 400s."""
     if not scene.spine:
         raise HTTPException(status_code=400, detail="Missing Spine animation")
     try:
@@ -547,6 +567,31 @@ def spine_preview(request: ExportRequest):
                               (e.model_dump(include={'id','luaMask'}) for e in scene.elements if e.luaMask))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+def validate_scene_animation(scene: SceneDocumentModel) -> bool | None:
+    """True when a Spine animation compiles; None when the scene has no animation."""
+    if scene.spine is None:
+        return None
+    compile_scene_motion(scene)
+    return True
+
+
+def validate_scene_document(scene: SceneDocumentModel) -> tuple[SceneDocumentModel, bool | None]:
+    """Normalize and validate a scene without loading assets or starting an export."""
+    normalized = normalize_scene(scene)
+    return normalized, validate_scene_animation(normalized)
+
+
+@app.post("/api/scene/validate", response_model=SceneValidationResponse)
+def validate_scene(request: ExportRequest) -> SceneValidationResponse:
+    scene, animation_valid = validate_scene_document(request.scene)
+    return SceneValidationResponse(animationValid=animation_valid, warnings=list(scene.meta.warnings))
+
+
+@app.post("/api/spine/preview")
+def spine_preview(request: ExportRequest):
+    return compile_scene_motion(request.scene)
 
 
 @app.post("/api/export/svg")
@@ -1035,6 +1080,8 @@ def parse_lua_scene(content: str) -> SceneDocumentModel:
         scene = SceneDocumentModel.model_validate(lua_scene.loads(content))
         # Lua has no NaN/Infinity literals; reject numeric strings that bypass the parser.
         json.dumps(scene.model_dump(), allow_nan=False)
+    except ValidationError as exc:
+        raise scene_validation_error("lua", exc) from exc
     except (ValueError, OverflowError) as exc:
         raise HTTPException(status_code=400, detail=f"Lua import failed: {exc}") from exc
     scene.meta.sourceType = "lua"
@@ -1042,12 +1089,18 @@ def parse_lua_scene(content: str) -> SceneDocumentModel:
 
 
 def validate_imported_motion(scene):
-    if scene.spine is not None:
-        spine_preview(ExportRequest(scene=scene))
+    validate_scene_animation(scene)
     return scene
 
 
 def parse_json_scene(content: str) -> SceneDocumentModel:
+    try:
+        return _parse_json_scene(content)
+    except ValidationError as exc:
+        raise scene_validation_error("json", exc) from exc
+
+
+def _parse_json_scene(content: str) -> SceneDocumentModel:
     try:
         payload = json.loads(content)
     except json.JSONDecodeError as exc:
@@ -1286,7 +1339,7 @@ def parse_css_scene(content: str) -> SceneDocumentModel:
             align_h = css_text_align_h(find_css_value(body, "text-align"))
             align_v = css_text_align_v(find_css_value(body, "-miliastra-align-v"))
             text_box = TextBoxModel(
-                text=text_content or "文本",
+                text=text_content if text_content is not None else "文本",
                 fontSize=int(parse_px(find_css_value(body, "font-size"), 20)),
                 autoSize=auto_size,
                 minFontSize=int(parse_px(find_css_value(body, "-miliastra-min-font-size"), 12)),
@@ -1652,6 +1705,11 @@ def flat_scene(scene: SceneDocumentModel, *, visible_only: bool = True) -> Scene
     return scene.model_copy(update={"elements": elements, "layers": None})
 
 
+def css_rgba(color: str, opacity: float) -> str:
+    red, green, blue = ImageColor.getrgb(color)[:3]
+    return f"rgba({red}, {green}, {blue}, {opacity:.4f})"
+
+
 def scene_to_css(scene: SceneDocumentModel, image_metas: dict[int, dict] | None = None) -> str:
     scene = flat_scene(scene)
     require_supported_draw_format(scene, "CSS")
@@ -1706,8 +1764,9 @@ def scene_to_css(scene: SceneDocumentModel, image_metas: dict[int, dict] | None 
                     "  -miliastra-type: textbox;",
                     f"  -miliastra-text: {css_quote(box.text)};",
                     f"  font-size: {box.fontSize}px;",
-                    f"  color: {box.textColor};",
-                    f"  background: {box.bgColor};",
+                    f"  color: {css_rgba(box.textColor, box.textOpacity)};",
+                    f"  background: {css_rgba(box.bgColor, box.bgOpacity)};",
+                    f"  visibility: {'visible' if box.visible else 'hidden'};",
                     f"  text-align: {box.alignH};",
                     f"  -miliastra-align-v: {box.alignV};",
                     f"  -miliastra-auto-size: {'true' if box.autoSize else 'false'};",
@@ -1735,7 +1794,7 @@ def scene_to_css(scene: SceneDocumentModel, image_metas: dict[int, dict] | None 
             lines.append(f"  background: {element.color};")
         lines.extend(
             [
-                f"  opacity: {element.opacity:.4f};",
+                f"  opacity: {1.0 if element.type == 'textbox' else element.opacity:.4f};",
                 f"  transform: translate(-50%, -50%) {css_rotation_transform(element)};",
                 f"  -miliastra-rotation-x: {element.rotationX:.6f};",
                 f"  -miliastra-rotation-y: {element.rotationY:.6f};",
@@ -1795,6 +1854,11 @@ def scene_to_svg(scene: SceneDocumentModel, image_metas: dict[int, dict] | None 
         opacity = f'{element.opacity:.4f}'
         if element.type == "textbox":
             box = ensure_textbox(element) or default_textbox()
+            metadata = base64.b64encode(element.model_dump_json().encode()).decode()
+            if not box.visible:
+                parts.append(f'<g data-miliastra-element="{metadata}" display="none" />')
+                continue
+            parts.append(f'<g data-miliastra-element="{metadata}">')
             anchor = {"left": "start", "center": "middle", "right": "end"}[box.alignH]
             baseline = {"top": "hanging", "middle": "middle", "bottom": "text-after-edge"}[box.alignV]
             tspans = []
@@ -1820,6 +1884,7 @@ def scene_to_svg(scene: SceneDocumentModel, image_metas: dict[int, dict] | None 
             parts.append(
                 f'<text x="{element.x:.2f}" y="{element.y:.2f}" fill="{box.textColor}" fill-opacity="{box.textOpacity:.4f}" font-size="{box.fontSize}" text-anchor="{anchor}" dominant-baseline="{baseline}" transform="{transform}">{inner}</text>'
             )
+            parts.append('</g>')
             continue
         if element.type == "image" and element.imageAssetId:
             asset_id = element.imageAssetId
@@ -2039,6 +2104,18 @@ def scene_to_png_bytes(scene: SceneDocumentModel, image_metas: dict[int, dict] |
                 local = element.model_copy(update={"x": w / 2, "y": h / 2, "rotation": 0.0, "rotationX": 0.0, "rotationY": 0.0})
                 draw_textbox(layer, ImageDraw.Draw(layer, "RGBA"), local)
                 paste_projected_layer(image, element, layer)
+                continue
+            if abs(element.rotation) > 0.001:
+                # Render text and background in a local layer first; drawing text at
+                # canvas coordinates would leave pure-Z textboxes unrotated.
+                w, h = max(1, math.ceil(element.width)), max(1, math.ceil(element.height))
+                layer = Image.new("RGBA", (w, h))
+                local = element.model_copy(update={"x": w / 2, "y": h / 2, "rotation": 0.0})
+                draw_textbox(layer, ImageDraw.Draw(layer, "RGBA"), local)
+                layer = layer.rotate(element.rotation, expand=True, resample=Image.BICUBIC)
+                left = int(round(element.x - layer.width / 2))
+                top = int(round(element.y - layer.height / 2))
+                image.alpha_composite(layer, (left, top))
                 continue
             layer = Image.new("RGBA", image.size)
             draw_textbox(layer, ImageDraw.Draw(layer, "RGBA"), element)
