@@ -3,6 +3,7 @@ import type { SceneElement } from "./App";
 import { useMaskPreview } from "./useMaskPreview";
 import { useI18n } from "./i18n";
 import { rotationCss } from "./rotation";
+import { elementNearClipCss } from "./depthClip";
 import { MASK_POLYGONS } from "./maskShapes";
 import type { MaskPreview, MaskParentScale } from "./maskPreview";
 import { luaMaskActive, luaMaskOf, maskPreviewable } from "./luaMask";
@@ -20,9 +21,13 @@ export function LuaMaskPreview({ element, appearance, children, guides = false, 
   const value = previewing ? { ...luaMaskOf(mask), enabled: true } : mask;
   const { preview, loading, failed } = useMaskPreview(element, value, guides, parentScale);
   const { t } = useI18n();
+  // Near-plane clipping is a camera test on the face itself. Apply it inside the
+  // element transform so masks, fills and shape outlines are cut as one plane,
+  // without moving the box, layer order or saved transforms.
+  const nearClip = elementNearClipCss(element);
   const visual = <div className="shape-content" style={{ ...appearance, position: "absolute", left: "50%", top: "50%",
     width: element.width, height: element.height, transform: `translate(-50%, -50%) ${rotationCss(element)}`,
-    pointerEvents: "none", zIndex: 0 }}>{children}</div>;
+    pointerEvents: "none", zIndex: 0, ...(nearClip ? { clipPath: nearClip, WebkitClipPath: nearClip } : {}) }}>{children}</div>;
   if (!preview) return <>{visual}{loading || failed ? <span className="mask-preview-status" role="status">{t(loading ? "luaMask.loadingPreview" : "luaMask.failedPreview")}</span> : null}</>;
   const maskStyle = {
     maskImage: preview.image, WebkitMaskImage: preview.image,

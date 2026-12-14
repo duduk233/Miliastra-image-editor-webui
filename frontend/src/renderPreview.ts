@@ -27,6 +27,7 @@ import { isBasicMask } from "./maskShapes";
 import { getPrefabInfo } from "./prefabLibrary";
 import { DEFAULT_TEXTBOX, textBoxOf, parseRichText } from './textBox';
 import { rotationMatrix } from './rotation';
+import { elementNearClip } from './depthClip';
 import {
   clampPreviewTime,
   colorChannels,
@@ -630,6 +631,22 @@ function drawPrefabElement(
   context.restore();
 }
 
+/** Clip the current local face before content is drawn. */
+function applyNearClip(context: CanvasRenderingContext2D, element: SceneElement): boolean {
+  const clip = elementNearClip(element);
+  if (clip.status === "empty") return false;
+  if (clip.status === "partial") {
+    context.beginPath();
+    clip.polygon.forEach(([x, y], index) => {
+      if (index === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    });
+    context.closePath();
+    context.clip();
+  }
+  return true;
+}
+
 /** Content is drawn around (0,0); callers apply rotation and box scale. */
 function drawElementContent(
   context: CanvasRenderingContext2D,
@@ -646,10 +663,11 @@ function drawElementContent(
     const scaleY = Number.isFinite(box.scaleY) && box.scaleY !== 0 ? box.scaleY : 1;
     context.save();
     context.scale(scaleX, scaleY);
-    drawTextBox(context, box, width, height);
+    if (applyNearClip(context, element)) drawTextBox(context, box, width, height);
     context.restore();
     return;
   }
+  if (!applyNearClip(context, element)) return;
   if (element.type === "image") {
     drawImageElement(context, element, textures, pixelScale, warnings);
     return;

@@ -23,7 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictBool, StrictInt, ValidationError, model_validator
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont, PngImagePlugin
 
-from . import client_ui_export, image_library, image_stretch, lua_scene, prefab_library
+from . import client_ui_export, depth_clip, image_library, image_stretch, lua_scene, prefab_library
 from .image_library import fetch_sprite_bytes, sprite_url
 from .rotation import rotation_matrix
 from .lua_mask import LuaMaskModel, fill_active, mask_active
@@ -2060,10 +2060,20 @@ def paste_sprite(image: Image.Image, element: SceneElementModel, sprite: Image.I
 
 def paste_projected_layer(image: Image.Image, element: SceneElementModel, layer: Image.Image) -> None:
     a, b, c, d = element_rotation_matrix(element)
+    # Match the local text scale used by the depth plane and the web preview.
+    if element.type == "textbox" and element.textBox:
+        sx, sy = element.textBox.scaleX, element.textBox.scaleY
+        a, b, c, d = a * sx, b * sx, c * sy, d * sy
     det = a * d - b * c
     if abs(det) < 1e-10:
         return  # edge-on; do not invert a singular transform or draw a 1px face
-    left, top, right, bottom = get_element_bounds(element)
+    near = depth_clip.element_near_clip(element, width=layer.width, height=layer.height)
+    if near.status == "empty":
+        return
+    half_w = (abs(a) * layer.width + abs(c) * layer.height) / 2
+    half_h = (abs(b) * layer.width + abs(d) * layer.height) / 2
+    left, right = element.x - half_w, element.x + half_w
+    top, bottom = element.y - half_h, element.y + half_h
     x0, y0 = max(0, math.floor(left) - 1), max(0, math.floor(top) - 1)
     x1, y1 = min(image.width, math.ceil(right) + 1), min(image.height, math.ceil(bottom) + 1)
     if x1 <= x0 or y1 <= y0:
@@ -2073,6 +2083,8 @@ def paste_projected_layer(image: Image.Image, element: SceneElementModel, layer:
     transformed = layer.transform((x1 - x0, y1 - y0), Image.Transform.AFFINE,
         (ia, ic, layer.width / 2 + ia * dx + ic * dy,
          ib, id_, layer.height / 2 + ib * dx + id_ * dy), resample=Image.Resampling.BICUBIC)
+    if near.status == "partial":
+        depth_clip.mask_projected_face(transformed, near, (a, b, c, d), (-dx, -dy))
     image.alpha_composite(transformed, (x0, y0))
 
 
@@ -2127,6 +2139,9 @@ def scene_to_png_bytes(scene: SceneDocumentModel, image_metas: dict[int, dict] |
         a, b, c, d = element_rotation_matrix(element)
         if abs(a * d - b * c) < 1e-10:
             continue
+        near = depth_clip.element_near_clip(element)
+        if near.status == "empty":
+            continue
         left, top, right, bottom = get_element_bounds(element)
         x0, y0 = max(0, math.floor(left)), max(0, math.floor(top))
         x1, y1 = min(image.width, math.ceil(right) + 1), min(image.height, math.ceil(bottom) + 1)
@@ -2146,6 +2161,8 @@ def scene_to_png_bytes(scene: SceneDocumentModel, image_metas: dict[int, dict] |
             draw_ring(layer, local, rgba)
         else:
             draw_rect(draw, local, rgba)
+        if near.status == "partial":
+            depth_clip.mask_projected_face(layer, near, (a, b, c, d), (element.x - x0, element.y - y0))
         image.alpha_composite(layer, (x0, y0))
 
     buffer = io.BytesIO()
