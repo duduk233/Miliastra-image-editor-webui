@@ -42,6 +42,17 @@ test('scaled and rotated textbox bounds match local queries; hidden masks do not
   assert.equal(analyzeScene(copy).formats['container-node'].blockers.length,1);
 });
 
+test('only active progress fills require an enabled Lua image template',()=>{
+  const luaMask={enabled:false,enableFill:true,fillType:'radial360'};
+  const copy={...scene,spine:null,elements:[{...scene.elements[0],type:'ring',luaMask}],layers:undefined};
+  const needsFill=()=>analyzeScene(copy).formats.lua.warnings.some(s=>s.includes('FILL_IMAGE_PREFAB_ID'));
+  assert.equal(needsFill(),false);
+  luaMask.enabled=true;
+  assert.equal(needsFill(),true);
+  luaMask.fillType='unused';
+  assert.equal(needsFill(),false);
+});
+
 test('diff identifies group names and changed fields without returning the whole animation',()=>{
   const copy=structuredClone(scene);
   copy.layers[2].name='New name';

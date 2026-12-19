@@ -86,7 +86,7 @@
 
 `/api/export/container-node` 由 `backend/app/client_ui_export.py` 生成控件模板，不复用素材组 `json_to_gia` 链路。根资产是 `UIControlTemplate(70)`（preset=25、中心锚点、画布像素宽高）；图元为其图片子控件 `which=15`，基础形状与图片素材直接引用 `100001`–`100006` 或自带素材 ID，sibling 按底→顶写入。禁止生成服务端 `UIControlGroup(21)` 包装层、preset=24 或根引用槽 62/82。画布矩形遮罩生成透明遮罩父图片并重算子控件相对位置；圆形画布遮罩、文本框、元件暂不导出。图片图元可写进度填充 `514/515/508`（整数百分比）及方向/起点，字段边界见上文。控件坐标为容器中心原点、Y 向上、Z 逆时针，旋转轴直接沿用场景值。四平台 RectTransform 同步写入 float32；根/新建子控件各自登记独立 Info.index。测试覆盖纯 Python 结构断言，并可在设置 `UGC_GIA_CODEC` 后用 ugc-tool 独立编解码器复核。
 
-容器出口与 Lua 等出口共用素材边框校正：省略类型时按能力选默认值，显式 Basic 保留，不支持的 Stretch 回退 Basic。内容图片在 A 槽 `504` 独立写入 Basic=0／Stretch=1，不沿用蒙版父图片的类型；基础图元保持 Stretch。蒙版“保持默认”的 Lua 路径不覆盖模板类型，GIA 新建父图片沿用编码默认 Stretch；使用自定义 Lua 模板时不能假定两者的默认类型必然相同。
+容器出口与 Lua 等出口共用素材边框校正：省略类型时按能力选默认值，显式 Basic 保留，不支持的 Stretch 回退 Basic。内容图片在 A 槽 `504` 独立写入 Basic=0／Stretch=1，不沿用蒙版父图片的类型；基础图元保持 Stretch。蒙版默认值在 JSON 和 Lua 绘图表中仍可省略，运行时与容器 GIA 统一指定 Stretch。7.3 PC 换图观察中，部分静态图片保留旧类型。导出的 Lua 在隐藏期间绑定并检查来源和 ID，再写静态图片类型、核对读回；不可写时按 ID 和类型提示一次。元件不尝试写静态图片类型。进度填充另需[模板开启](lua-mask.md#进度填充怎么调)，Lua 无对应开关。具体素材外观仍需真机核对。
 
 Lua API 核对来源为[官方页面](https://act.mihoyo.com/ys/ugc/tutorial/detail/mhtakr07vej4)的本地加工快照，SHA-256 `4a43f93f2b322be8336ff33d9cb07b3bc3a8d4c8a931a45d18f90e4e64941bab`；原始快照标记 `2026-08-26T2213_rev223`。上述运行观察来自 MASK v1、ROTXY2；不是本项目每个新导出文件的真机验收。维护时按测试断言保留边界，不把浏览器或 VM 通过写成真机通过。
 

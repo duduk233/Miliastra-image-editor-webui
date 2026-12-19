@@ -7,7 +7,7 @@ import json
 import math
 from pathlib import Path
 import re
-from .lua_mask import RUNTIME as MASK_RUNTIME, dump_mask, mask_active, validate_mask
+from .lua_mask import RUNTIME as MASK_RUNTIME, dump_mask, fill_active, mask_active, validate_mask
 from . import lua_layers
 from .spine_motion import compile_motion
 from .scene_layers import walk_layers
@@ -289,10 +289,8 @@ def dumps(scene, gia_data=None, name=""):
     """Adapt the upstream emitter and preserve the editor scene in an inert comment."""
     # Validate all metadata too (json.dumps rejects non-finite numeric fields).
     json.dumps(scene, allow_nan=False)
-    if scene.get('spine') or lua_layers.needs_layer_runtime(scene) or any(item.get("type") in ("prefab", "textbox", "image") or item.get("rotationX") or item.get("rotationY") or item.get("luaMask") is not None for item in scene["elements"]):
+    if gia_data is not None or scene.get('spine') or lua_layers.needs_layer_runtime(scene) or any(item.get("type") in ("prefab", "textbox") for item in scene["elements"]):
         script = _control_script(scene, gia_data, name)
-    elif gia_data is not None:
-        script = gia.build_gia_lua(gia_data, name or "千星图片编辑器")
     else:
         # The upstream GIA format requires at least one image; use its companion
         # primitive exporter for a valid empty drawing instead.
@@ -380,6 +378,24 @@ def _textboxes(value):
     return value
 
 
+_IMAGE_TYPE_RUNTIME = '''local imageTypeWarnings = {}
+local function ApplyImageType(image, id, mode, role)
+    if mode ~= "basic" and mode ~= "stretch" then error("无效的图片类型") end
+    local ok, applied = pcall(function()
+        local requested = mode == "stretch" and Enum.ImageType.Stretch or Enum.ImageType.Basic
+        image.imageType = requested
+        return image.imageType == requested
+    end)
+    if not ok or not applied then
+        local key = tostring(id) .. ":" .. mode
+        if not imageTypeWarnings[key] then
+            imageTypeWarnings[key] = true
+            print("[图片绘制] " .. role .. " 图片 " .. tostring(id) .. " 未能应用 " .. mode .. "，继续使用当前类型。")
+        end
+    end
+end'''
+
+
 def _control_script(scene, gia_data, name):
     """Extend the upstream runtime for Prefabs and text; leave vendor files intact."""
     width, height = scene["canvas"]["width"], scene["canvas"]["height"]
@@ -427,7 +443,10 @@ def _control_script(scene, gia_data, name):
     title = str(name or "千星图片编辑器").replace("\r", " ").replace("\n", " ")
     lines = [f"-- {title}：图片与文本 Lua 绘制脚本",
              "-- 挂到专用空客户端容器，OnStart 绘制；模板设为仅存为模板。",
-              "local IMAGE_PREFAB_ID = 0 -- 图片控件模板索引ID；无图片且未启用蒙版/羽化时无需填写"]
+             "local IMAGE_PREFAB_ID = 0 -- imageWithoutFill：普通图片和蒙版父控件，关闭进度填充；无图片和蒙版时无需填写"]
+    needs_fill = any(fill_active(mask) for mask in image_masks)
+    if needs_fill:
+        lines.append('local FILL_IMAGE_PREFAB_ID = 0 -- imageWithFill：填充内容专用，开启「按进度填充」，填写独立模板索引')
     if textboxes:
         lines += ["local TEXTBOX_PREFAB_ID = 0 -- 必填：文本框控件模板索引ID",
                   "-- 字号自适应由每个文本框的 autoSize 显式设置，默认开启；minFontSize 为最小字号。"]
@@ -448,12 +467,14 @@ def _control_script(scene, gia_data, name):
     if has_xy:
         lines.append("-- X/Y rotation degrees; one pair per image row.")
         lines.append("local ROTATIONS = " + _lua_literal(rotations))
-    if any(item["type"] == "image" for item in scene["elements"]):
+    has_sprites = any(item["type"] == "image" for item in scene["elements"])
+    if has_sprites:
         lines.append("local IMAGE_TYPES = " + _lua_literal(image_types))
     if has_mask_data:
         lines += ["-- 蒙版和羽化仅在 Lua / 容器节点 GIA 导出中支持；四个羽化数值原样传入，不换算百分比。",
                   "local IMAGE_MASKS = " + _lua_literal(image_masks),
                   "local TEXT_MASKS = " + _lua_literal(text_masks)]
+    lines.append(_IMAGE_TYPE_RUNTIME)
     runtime = gia._RUNTIME
     if textboxes:
         lines += ["-- 文本框数据：位置使用编辑器画布坐标，textBox 保存完整文字与样式。", "local TEXTBOXES = {"]
@@ -473,12 +494,6 @@ def _control_script(scene, gia_data, name):
         if image_body.count(setter) != 1:
             raise ValueError("Upstream Lua runtime changed; XY rotation adapter needs review")
         image_body = image_body.replace(setter, 'image:SetLocalRotation(ROTATIONS[index][1], ROTATIONS[index][2], item[14])')
-    if any(item["type"] == "image" for item in scene["elements"]):
-        setter_type = 'pcall(function() image.imageType = Enum.ImageType.Stretch end)'
-        if image_body.count(setter_type) != 1:
-            raise ValueError("Upstream Lua runtime changed; image type adapter needs review")
-        image_body = image_body.replace(setter_type,
-            'pcall(function() image.imageType = IMAGE_TYPES[index] == "stretch" and Enum.ImageType.Stretch or Enum.ImageType.Basic end)')
     prefix = '''        local prefabValues = {}
         for _, binding in ipairs(PREFAB_BINDINGS) do
             local value = PREFAB_IDS[binding[3]]
@@ -489,29 +504,40 @@ def _control_script(scene, gia_data, name):
         end
 '''
     setter = '            image:SetImage(Enum.ImageSource.StaticReference, item[1])'
-    replacement = '''            if prefabValues[index] ~= nil then
-                image:SetImage(Enum.ImageSource.Prefab, prefabValues[index])
-            else
-                image:SetImage(Enum.ImageSource.StaticReference, item[1])
-            end'''
+    binding_end = '            image:SetAnchorMin(item[8], item[9])'
+    if image_body.count(setter) != 1 or image_body.count(binding_end) != 1:
+        raise ValueError("Upstream Lua runtime changed; image binding adapter needs review")
+    mode = 'IMAGE_TYPES[index]' if has_sprites else '"stretch"'
+    static_binding = f'''image:SetImage(Enum.ImageSource.StaticReference, item[1])
+            if image.imageId ~= item[1] or image.imageSource ~= Enum.ImageSource.StaticReference then
+                error("静态图片绑定失败：" .. tostring(item[1]))
+            end
+            ApplyImageType(image, item[1], {mode}, "图元 " .. tostring(index))'''
+    binding = '            image:SetVisible(false)\n'
     if bindings:
-        if image_body.count(setter) != 1:
-            raise ValueError("Upstream Lua runtime changed; Prefab adapter needs review")
-        image_body = image_body.replace(setter, replacement)
+        binding += '''            if prefabValues[index] ~= nil then
+                image:SetImage(Enum.ImageSource.Prefab, prefabValues[index])
+                if image.imageId ~= prefabValues[index] or image.imageSource ~= Enum.ImageSource.Prefab then
+                    error("元件图片绑定失败：" .. tostring(prefabValues[index]))
+                end
+            else
+                ''' + static_binding.replace('\n', '\n    ') + '\n            end'
+    else:
+        binding += '            ' + static_binding
+    image_body = image_body[:image_body.index(setter)] + binding + '\n' + image_body[image_body.index(binding_end):]
+    finish = '            image.enableMask, image.enableSoftEdge, image.reverseMaskArea = false, false, false\n'
     text_body = _TEXTBOX_RUNTIME
     if has_mask_data:
         rotations_expr = "ROTATIONS[index][1], ROTATIONS[index][2]" if has_xy else "0, 0"
+        template = 'FillActive(IMAGE_MASKS[index]) and FILL_IMAGE_PREFAB_ID or IMAGE_PREFAB_ID' if needs_fill else 'IMAGE_PREFAB_ID'
         image_body = (f'''            local frame = MaskFrame(IMAGE_MASKS[index], parent, item[4], item[5], item[2], item[3],
                 item[8], item[9], item[10], item[11], item[6], item[7], item[12], item[13], {rotations_expr}, item[14])
 ''' + image_body.replace("game.InstantiateClientUIControl(IMAGE_PREFAB_ID, parent)",
-                         "game.InstantiateClientUIControl(IMAGE_PREFAB_ID, frame and frame.control or parent)"))
-        image_body = image_body.replace("            image:SetAsLastSibling()", '''            image.enableMask, image.enableSoftEdge, image.reverseMaskArea = false, false, false
-            ApplyFill(image, IMAGE_MASKS[index])
+                         f"game.InstantiateClientUIControl({template}, frame and frame.control or parent)"))
+        finish += '''            ApplyFill(image, IMAGE_MASKS[index])
             FitMaskedContent(image, frame, item[4], item[5], item[2], item[3],
                 item[8], item[9], item[10], item[11], item[6], item[7])
-            image:SetActive(true)
-            image:SetVisible(true)
-            image:SetAsLastSibling()''')
+'''
         text_body = text_body.replace("                local text = game.InstantiateClientUIControl(TEXTBOX_PREFAB_ID, parent)", '''                local frame = MaskFrame(TEXT_MASKS[index], parent, item.width, item.height,
                     item.x - ROOT[3] / 2, ROOT[4] / 2 - item.y,
                     box.anchorMinX, box.anchorMinY, box.anchorMaxX, box.anchorMaxY, box.pivotX, box.pivotY,
@@ -521,9 +547,13 @@ def _control_script(scene, gia_data, name):
                     item.x - ROOT[3] / 2, ROOT[4] / 2 - item.y,
                     box.anchorMinX, box.anchorMinY, box.anchorMaxX, box.anchorMaxY, box.pivotX, box.pivotY)
                 text:SetActive(true)''')
+    else:
+        finish += '            image:SetFillUnused()\n'
+    image_body = image_body.replace('            image:SetAsLastSibling()', finish + '''            image:SetActive(true)
+            image:SetAsLastSibling()
+            image:SetVisible(true)''')
     if layer_runtime:
         image_body = "            local parent = LayerParent(IMAGE_LAYERS[index], parent)\n" + image_body
-        image_body += "\n            image:SetVisible(true)"
         image_body += "\n            RegisterLayer(IMAGE_LAYERS[index], image, " + ("frame and frame.control" if has_mask_data else "nil") + ")"
         text_body = "                local parent = LayerParent(TEXT_LAYERS[index], parent)\n" + text_body
         text_body += "\n                RegisterLayer(TEXT_LAYERS[index], text, " + ("frame and frame.control" if has_mask_data else "nil") + ")"
@@ -545,6 +575,12 @@ def _control_script(scene, gia_data, name):
         check = 'if type(IMAGE_PREFAB_ID) ~= "number" or IMAGE_PREFAB_ID <= 0 or IMAGE_PREFAB_ID % 1 ~= 0 then'
         image_needed = 'true' if needs_masks else '#ELEMENTS > 0'
         runtime = runtime.replace(check, f'if {image_needed} and (type(IMAGE_PREFAB_ID) ~= "number" or IMAGE_PREFAB_ID <= 0 or IMAGE_PREFAB_ID % 1 ~= 0) then')
+    if needs_fill:
+        runtime = runtime.replace('    local parent = script.object', '''    if type(FILL_IMAGE_PREFAB_ID) ~= "number" or FILL_IMAGE_PREFAB_ID <= 0 or FILL_IMAGE_PREFAB_ID % 1 ~= 0 or FILL_IMAGE_PREFAB_ID == IMAGE_PREFAB_ID then
+        printerr("[GIA绘制] 请为 FILL_IMAGE_PREFAB_ID 填写开启按进度填充的独立图片模板索引（imageWithFill）")
+        return
+    end
+    local parent = script.object''', 1)
     if textboxes:
         runtime = runtime.replace('    local parent = script.object', '''    if type(TEXTBOX_PREFAB_ID) ~= "number" or TEXTBOX_PREFAB_ID <= 0 or TEXTBOX_PREFAB_ID % 1 ~= 0 then
         printerr("[GIA绘制] 请填写 TEXTBOX_PREFAB_ID：客户端文本框控件模板索引ID")

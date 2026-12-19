@@ -160,6 +160,7 @@ export function analyzeScene(scene:SceneDocument) {
   if (visible.some(e=>e.type==='ring')) formats.svg.warnings.push('SVG omits rings.');
   if (visible.some(e=>e.type==='image'&&e.imageTint&&e.imageType!=='stretch')) formats.svg.warnings.push('Basic image tint is lost.');
   if (all.some(e=>e.type==='textbox'&&fillActive(e.luaMask))) formats.lua.blockers.push('Textboxes cannot use progress fill.');
+  if (all.some(e=>e.type!=='textbox'&&fillActive(e.luaMask))) formats.lua.warnings.push('Use separate templates: IMAGE_PREFAB_ID = imageWithoutFill and FILL_IMAGE_PREFAB_ID = imageWithFill (progress fill enabled).');
   if (all.some(e=>e.type==='other'&&luaMaskActive(e.luaMask))) formats.lua.blockers.push('Unsupported masked control.');
   return {elementCount:all.length,visibleElementCount:visible.length,visibleBounds:selectionBounds(visible),formats};
 }

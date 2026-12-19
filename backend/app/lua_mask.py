@@ -71,7 +71,7 @@ def validate_mask(value):
     # Scene validation later adds the default without invalidating its metadata.
     if "imageId" not in value:
         result.pop("imageId")
-    # None means leave the native type unchanged, and is omitted by Lua export.
+    # Keep the default implicit in the saved table, including legacy digests.
     if result["imageType"] is None:
         result.pop("imageType")
     for key in FILL_FIELDS:
@@ -97,7 +97,6 @@ def dump_mask(value) -> dict:
 # its existing rotation/scale; anchors and sizeDelta are compensated algebraically
 # so changing the wrapper size cannot re-layout the source control.
 RUNTIME = '''
-local maskImageTypeWarnings = {}
 
 local function FillEnumName(value)
     if type(value) ~= "string" then return nil end
@@ -106,8 +105,12 @@ end
 
 -- API names come from the documented client UI script reference; the API has no
 -- fill enable flag or clockwise field. enabled is the editor's section master.
+local function FillActive(entry)
+    return entry ~= nil and entry.enabled and entry.enableFill and entry.fillType ~= nil and entry.fillType ~= "unused"
+end
+
 local function ApplyFill(image, entry)
-    if entry == nil or not entry.enabled or not entry.enableFill or entry.fillType == nil or entry.fillType == "unused" then
+    if not FillActive(entry) then
         image:SetFillUnused()
         return
     end
@@ -139,24 +142,8 @@ local function CreateMask(entry, parent, centerX, centerY, contentWidth, content
     if mask.imageId ~= imageId or mask.imageSource ~= Enum.ImageSource.StaticReference then
         error("蒙版图片资源绑定失败")
     end
-    if entry.imageType ~= nil then
-        if entry.imageType ~= "basic" and entry.imageType ~= "stretch" then
-            error("无效的蒙版图片类型")
-        end
-        -- imageType is conditional: bind the resource before attempting a write.
-        local requestedType = entry.imageType == "stretch" and Enum.ImageType.Stretch or Enum.ImageType.Basic
-        local ok, applied = pcall(function()
-            mask.imageType = requestedType
-            return mask.imageType == requestedType
-        end)
-        if not ok or not applied then
-            local key = tostring(imageId) .. ":" .. entry.imageType
-            if not maskImageTypeWarnings[key] then
-                maskImageTypeWarnings[key] = true
-                print("[图片绘制] 蒙版图片 " .. tostring(imageId) .. " 未能应用图片类型 " .. entry.imageType .. "，继续使用当前类型。")
-            end
-        end
-    end
+    -- Match container GIA even when SetImage preserves the template's Basic mode.
+    ApplyImageType(mask, imageId, entry.imageType or "stretch", "蒙版")
     mask.name = "__lua_mask"
     mask:SetAnchorMin(0.5, 0.5)
     mask:SetAnchorMax(0.5, 0.5)

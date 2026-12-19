@@ -18,7 +18,7 @@ import { recordAddedPrefabs } from "./prefabHistory";
 import { rotationCss, unprojectVector } from "./rotation";
 import { LuaMaskInspector } from "./LuaMaskInspector";
 import { LuaMaskPreview } from "./LuaMaskPreview";
-import { luaMaskActive, luaMaskOf, scaleLuaMask, type LuaMask } from "./luaMask";
+import { fillActive, luaMaskActive, luaMaskOf, scaleLuaMask, type LuaMask } from "./luaMask";
 import { clickSelection, editableTarget, intersectsSelection, selectionBounds, selectionRect, translateSelection, type SelectionRect } from "./editorSelection";
 import { canvasSelectionTarget, childrenOf, cloneLayers, copyLayers, elementLayer, groupLayers, insertionTarget, insertLayers, layerIndex, layersOf, moveLayers, normalizeSceneLayers, patchLayer, removeLayers, reorderLayers, rootSelection, selectedLeafIds, sortLayersByElements, ungroupLayers, visibleElements, type LayerNode, type SceneFragment } from "./sceneLayers";
 import { LayerTree } from "./LayerTree";
@@ -3512,6 +3512,9 @@ function App() {
                 </div>
                 {previewTab === "lua" ? (
                   <div className="tip-box">{t("export.lua.setup")}</div>
+                ) : null}
+                {previewTab === "lua" && scene.elements.some(element => element.type !== "textbox" && fillActive(element.luaMask)) ? (
+                  <div className="message-box warning">{t("export.lua.fillTemplate")}</div>
                 ) : null}
                 {luaOnly ? <div className="tip-box">{luaOnlyHint}</div> : null}
                 {previewTab === "lua" && scene.elements.some((element) => element.type === "other") ? (

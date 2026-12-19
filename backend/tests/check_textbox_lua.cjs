@@ -10,10 +10,11 @@ const assets = {rectangle:100001, ellipse:100002, triangle:100003,
 const elements = scene.elements.filter(e => e.type === 'textbox' || e.type === 'image' ||
   e.type === 'prefab' || assets[e.type]).sort((a,b) => Number(b.isBackground) - Number(a.isBackground) || a.zIndex - b.zIndex);
 assert(elements.some(e => e.type === 'textbox'), 'This checker requires textboxes');
-const activeMask = e => e.luaMask && (e.luaMask.enabled || e.luaMask.enableSoftEdge);
+const activeMask = e => e.luaMask?.enabled;
 const hasMaskData = elements.some(e => e.luaMask);
 const maskCount = elements.filter(activeMask).length;
 const hasImages = elements.some(e => e.type !== 'textbox') || maskCount > 0;
+const filled = e => e.luaMask?.enabled && e.luaMask.enableFill && e.luaMask.fillType !== 'unused';
 const controlCount = elements.length + maskCount;
 const maskSlots = [];
 let nextSlot = 1;
@@ -21,7 +22,6 @@ for (const element of elements) {
   if (activeMask(element)) maskSlots.push({ index: nextSlot++, cfg: element.luaMask });
   nextSlot++;
 }
-const typedMasks = maskSlots.filter(({ cfg }) => cfg.imageType != null);
 const quote = value => '"' + value.replace(/[\x00-\x1f\x7f\\"]/g, char =>
   char === '\\' || char === '"' ? '\\' + char : '\\' + char.charCodeAt(0).toString().padStart(3,'0')) + '"';
 const literal = value => typeof value === 'string' ? quote(value) : String(value);
@@ -47,7 +47,8 @@ local writable = {name=true, fontSize=true, minimumFontSize=true, adaptiveFontSi
 function control(kind)
     local c = {kind=kind, alive=true}
     local values = {fontSize=99, minimumFontSize=98, adaptiveFontSize=false,
-        text="template text", enableOutline=false, visible=false, active=false, imageType="basic"}
+        text="template text", enableOutline=false, visible=kind=='image', active=false, imageType="basic",
+        fillType='Horizontal', enableMask=true, enableSoftEdge=true, reverseMaskArea=true}
     for _, method in ipairs({'SetAnchorMin','SetAnchorMax','SetPivot','SetSizeDelta','SetLocalScale','SetLocalRotation','SetAnchoredPosition'}) do
         c[method] = function(self, ...) values[method .. 'Value'] = {...} end
     end
@@ -56,6 +57,8 @@ function control(kind)
     c.SetVisible = function(self, value) values.visible = value end
     if kind == "image" then
         c.SetImage = function(self, source, asset)
+            assert(not values.visible, 'hide template before changing its image')
+            if rejectBinding and not self.testMask then return end
             assert(source == "static" or source == "prefab")
             assert(math.type(asset) == "integer")
             values.source = source; values.asset = asset
@@ -75,12 +78,14 @@ function control(kind)
             assert(writable[key], "undocumented writable field: " .. key)
             if key == "fontSize" or key == "minimumFontSize" then
                 assert(math.type(value) == "integer", "font size must be an integer")
-            elseif key == "imageType" and self.testMask then
+            elseif key == "imageType" then
                 assert(values.imageSource == "static" and not values.visible, "mask type must be set after binding, before showing")
                 assert(value == "basic" or value == "stretch", "mask type must use a native enum")
-                maskTypeWrites = maskTypeWrites + 1
-                if maskTypeBehavior == "reject" then error("imageType: no such field") end
-                if maskTypeBehavior == "ignore" then values.imageType = "unchanged"; return end
+                if self.testMask then
+                    maskTypeWrites = maskTypeWrites + 1
+                    if maskTypeBehavior == "reject" then error("imageType: no such field") end
+                    if maskTypeBehavior == "ignore" then values.imageType = "unchanged"; return end
+                end
             elseif key == "adaptiveFontSize" or key == "enableOutline" then
                 assert(type(value) == "boolean")
             end
@@ -93,7 +98,7 @@ game = {
     InstantiateClientUIControl=function(id, parent)
         if reenter then reenter = false; OnStart() end
         if id == failTemplate then return nil end
-        assert(id == 1234 or id == 5678)
+        assert(id == 1234 or id == 5678 or id == 4321)
         assert(parent == script.object or (parent.kind == 'image' and parent.enableMask))
         local c = control(id == 5678 and "text" or "image")
         rawset(c, 'testMask', maskSlots[(#controls % ${controlCount || 1})+1] == true)
@@ -122,8 +127,14 @@ print = function(message) table.insert(notices, message) end
 
 vm(source)('OnStart(); assert(#controls == 0 and #errors == 1)');
 const configured = source.replace('local TEXTBOX_PREFAB_ID = 0', 'local TEXTBOX_PREFAB_ID = 5678')
-  .replace('local IMAGE_PREFAB_ID = 0', `local IMAGE_PREFAB_ID = ${hasImages ? 1234 : 0}`);
-// Both bindings are checked before any partial drawing is created.
+  .replace('local IMAGE_PREFAB_ID = 0', `local IMAGE_PREFAB_ID = ${hasImages ? 1234 : 0}`)
+  .replace('local FILL_IMAGE_PREFAB_ID = 0', 'local FILL_IMAGE_PREFAB_ID = 4321');
+if (elements.some(filled)) {
+  for (const invalid of [0, 1234, -1, 1.5]) {
+    vm(configured.replace('local FILL_IMAGE_PREFAB_ID = 4321', `local FILL_IMAGE_PREFAB_ID = ${invalid}`))(
+      `OnStart(); assert(#controls == 0 and #errors == 1 and string.find(errors[1], 'FILL_IMAGE_PREFAB_ID'))`);
+  }
+}
 if (hasImages) {
   vm(source.replace('local IMAGE_PREFAB_ID = 0', 'local IMAGE_PREFAB_ID = 1234'))(
     'OnStart(); assert(#controls == 0 and #errors == 1)');
@@ -133,7 +144,7 @@ if (hasImages) {
 const run = vm(configured);
 if (hasMaskData) run('reenter = true');
 run(`OnStart(); assert(#controls == ${controlCount} and #errors == 0, table.concat(errors, '|'))`);
-run(`assert(maskTypeWrites == ${typedMasks.length} and #notices == 0)`);
+run(`assert(maskTypeWrites == ${maskSlots.length} and #notices == 0)`);
 let controlIndex = 0;
 for (const [i, element] of elements.entries()) {
   const maskIndex = activeMask(element) ? ++controlIndex : null;
@@ -141,9 +152,9 @@ for (const [i, element] of elements.entries()) {
   if (maskIndex) {
     const m = `controls[${maskIndex}]`, cfg = element.luaMask;
     run(`assert(${c}.parent == ${m} and ${m}.parent == script.object)`);
-    run(`assert(${m}.enableMask and ${m}.visible and ${m}.active and ${m}.imageColor[4] == 0)`);
+    run(`assert(${m}.id == 1234 and ${m}.enableMask and ${m}.visible and ${m}.active and ${m}.imageColor[4] == 0)`);
     run(`assert(${m}.source == 'static' and ${m}.asset == ${cfg.imageId ?? 100001} and ${m}.fillType == 'Unused')`);
-    run(`assert(${m}.imageType == ${quote(cfg.imageType ?? 'basic')})`);
+    run(`assert(${m}.imageType == ${quote(cfg.imageType ?? 'stretch')})`);
     for (const key of ['enableSoftEdge','reverseMaskArea','softEdgeMode','softEdgeWidthX','softEdgeWidthY','horizontalSoftRange','verticalSoftRange']) {
       run(`assert(${m}.${key} == ${literal(cfg[key])}, ${quote(key)})`);
     }
@@ -171,12 +182,13 @@ assert(math.abs(m.SetAnchoredPositionValue[2]+c.SetAnchoredPositionValue[2]+mh*(
   [element.rotationX ?? 0, element.rotationY ?? 0, element.rotation].forEach((value, j) =>
     run(`assert(math.abs(${c}.SetLocalRotationValue[${j + 1}] - (${value})) < 0.0001, "rotation axis ${j}")`));
   if (element.type !== 'textbox') {
-    run(`assert(${c}.id == 1234 and ${c}.asset == ${element.prefabId ?? element.imageAssetId ?? assets[element.type]})`);
+    run(`assert(${c}.id == ${filled(element) ? 4321 : 1234} and ${c}.asset == ${element.prefabId ?? element.imageAssetId ?? assets[element.type]})`);
     run(`assert(${c}.source == ${quote(element.type === 'prefab' ? 'prefab' : 'static')})`);
-    if (element.type === 'image') run(`assert(${c}.imageType == ${quote(element.imageType ?? 'basic')})`);
-    if (hasMaskData) {
+    run(`assert(${c}.visible and ${c}.active and not ${c}.enableMask and not ${c}.enableSoftEdge and not ${c}.reverseMaskArea)`);
+    if (element.type !== 'prefab') run(`assert(${c}.imageType == ${quote(element.type === 'image' ? element.imageType : 'stretch')})`);
+    {
       const cfg = element.luaMask || {};
-      if (cfg.enableFill && cfg.fillType && cfg.fillType !== 'unused') {
+      if (filled(element)) {
         const direction = {horizontal: cfg.fillHorizontalType, vertical: cfg.fillVerticalType,
           radial90: cfg.fillRadial90Type, radial180: cfg.fillRadialType, radial360: cfg.fillRadialType}[cfg.fillType];
         run(`assert(${c}.fillType == ${quote(pascal(cfg.fillType))} and math.abs(${c}.fillAmount - ${cfg.fillAmount}) < 1e-9 and ${c}.fillDirection == ${quote(pascal(direction))}, 'fill')`);
@@ -207,15 +219,18 @@ assert(math.abs(m.SetAnchoredPositionValue[2]+c.SetAnchoredPositionValue[2]+mh*(
   }
 }
 run(`OnStart(); assert(destroyed == ${controlCount} and #errors == 0); OnDestroy(); assert(destroyed == ${hasMaskData ? controlCount : controlCount * 2})`);
-if (typedMasks.length) {
-  const warningCount = new Set(typedMasks.map(({ cfg }) => `${cfg.imageId ?? 100001}:${cfg.imageType}`)).size;
+if (elements.some(e => e.type !== 'textbox')) {
+  vm(configured)(`rejectBinding = true; OnStart(); assert(#errors == 1 and destroyed == #controls and destroyed > 0)`);
+}
+if (maskSlots.length) {
+  const warningCount = new Set(maskSlots.map(({ cfg }) => `${cfg.imageId ?? 100001}:${cfg.imageType ?? 'stretch'}`)).size;
   for (const behavior of ['reject', 'ignore']) {
     const fallback = vm(configured);
     fallback(`maskTypeBehavior = ${quote(behavior)}; OnStart(); assert(#controls == ${controlCount} and #errors == 0)`);
-    fallback(`assert(maskTypeWrites == ${typedMasks.length} and #notices == ${warningCount})`);
+    fallback(`assert(maskTypeWrites == ${maskSlots.length} and #notices == ${warningCount})`);
     for (const { index } of maskSlots) fallback(`assert(controls[${index}].enableMask and controls[${index}].visible and controls[${index}].alive)`);
-    for (const { index } of typedMasks) fallback(`assert(controls[${index}].imageType == ${quote(behavior === 'reject' ? 'basic' : 'unchanged')})`);
-    fallback(`OnStart(); assert(maskTypeWrites == ${typedMasks.length * 2} and #notices == ${warningCount} and #errors == 0 and destroyed == ${controlCount})`);
+    for (const { index } of maskSlots) fallback(`assert(controls[${index}].imageType == ${quote(behavior === 'reject' ? 'basic' : 'unchanged')})`);
+    fallback(`OnStart(); assert(maskTypeWrites == ${maskSlots.length * 2} and #notices == ${warningCount} and #errors == 0 and destroyed == ${controlCount})`);
     fallback(`OnDestroy(); assert(destroyed == ${controlCount})`);
   }
 }

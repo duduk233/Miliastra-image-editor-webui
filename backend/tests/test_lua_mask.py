@@ -120,7 +120,7 @@ class LuaMaskTests(unittest.TestCase):
         self.assertEqual(edited.elements[1].luaMask.imageId, 106030)
         self.assertTrue(any('edited' in warning for warning in edited.meta.warnings))
 
-    def test_mask_image_type_defaults_leave_native_type_and_reject_invalid_values(self):
+    def test_mask_image_type_default_stays_implicit_in_metadata_and_rejects_invalid_values(self):
         self.assertIsNone(LuaMaskModel().imageType)
         self.assertIsNone(LuaMaskModel(imageType=None).imageType)
         source = scene()
@@ -128,7 +128,7 @@ class LuaMaskTests(unittest.TestCase):
         self.assertNotIn('imageType', lua_scene.read_drawing(script)['imageMasks'][0])
         self.assertIsNone(parse_lua_scene(script).elements[0].luaMask.imageType)
         self.assertIsNone(parse_lua_scene(script.split(lua_scene.METADATA_PREFIX)[0]).elements[0].luaMask.imageType)
-        # Literal nil and omitted both represent no assignment, including the digest.
+        # Literal nil and omitted represent the same default, including the digest.
         explicit_nil = script.replace('["imageId"]=100001', '["imageId"]=100001,["imageType"]=nil', 1)
         self.assertEqual(parse_lua_scene(explicit_nil).elements, source.elements)
         for value in ('Basic', 'Stretch', 'auto', '', 1, True, []):
@@ -180,6 +180,7 @@ class LuaMaskTests(unittest.TestCase):
         self.assertIn('ApplyFill(image, IMAGE_MASKS[index])', script)
         self.assertIn('SetFillRadial360(Enum.ImageFillRadialType[FillEnumName(entry.fillRadialType)], amount)', script)
         self.assertIn('["enableFill"]=true', script)
+        self.assertIn('local FILL_IMAGE_PREFAB_ID = 0', script)
         self.assertIn('["fillType"]="radial360"', script)
         self.assertEqual(parse_lua_scene(script).elements, source.elements)
         bare = parse_lua_scene(script.split(lua_scene.METADATA_PREFIX)[0])
@@ -207,7 +208,7 @@ class LuaMaskTests(unittest.TestCase):
                 encode(source)
         script = export_lua(ExportRequest(scene=source)).body.decode()
         # 运行时按 enabled 门控填充；配置仍随脚本保存以便回导。
-        self.assertIn('not entry.enabled or not entry.enableFill', script)
+        self.assertNotIn('FILL_IMAGE_PREFAB_ID', script)
         self.assertEqual(parse_lua_scene(script).elements[0].luaMask.enableFill, True)
         self.assertEqual(export_container_node(ExportRequest(scene=source)).status_code, 200)
         # 启用蒙版后，填充随分区一并生效并导出。
@@ -277,6 +278,7 @@ class LuaMaskTests(unittest.TestCase):
         mixed.elements[0].luaMask.fillRadialType = 'right'
         mixed.elements[1].luaMask.imageId = 106030
         mixed.elements[1].luaMask.imageType = 'stretch'
+        mixed.elements[2].luaMask = LuaMaskModel(enabled=False, enableSoftEdge=True, enableFill=True)
         mixed.elements.append(mixed.elements[0].model_copy(update={"id": "prefab", "type": "prefab", "prefabId": 1, "zIndex": 3}))
         mixed.elements.append(mixed.elements[0].model_copy(update={"id": "sprite", "type": "image", "imageAssetId": 106030, "imageType": "stretch", "zIndex": 4}))
         mixed.layers = None
