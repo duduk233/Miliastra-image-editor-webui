@@ -1,12 +1,14 @@
+import io
 import json
 import unittest
 from unittest import mock
 
 from fastapi import HTTPException
+from PIL import Image
 from starlette.requests import Request
 
 from app import image_library
-from app.main import library_catalog, library_image_meta, library_sprite
+from app.main import library_catalog, library_image_meta, library_sprite, logical_sprite
 
 CATALOG = {
     "imageData": {
@@ -446,6 +448,29 @@ class MetaTests(unittest.TestCase):
 
 class SpriteProxyTests(unittest.TestCase):
     """贴图代理：单色素材的 CSS 遮罩要求同源，跨域遮罩会让元素整块消失。"""
+
+    def test_logical_texture_etag_covers_trim_and_full_png_is_not_padded_twice(self):
+        png = io.BytesIO()
+        Image.new('RGBA', (2, 1), 'red').save(png, format='PNG')
+        offset = {'X': 1.1, 'Y': .1}
+        meta = {'m_Rect': {'width': 5, 'height': 3}, 'm_RD': {
+            'textureRect': {'width': 2.1, 'height': .9}, 'textureRectOffset': offset}}
+        upstream = FakeUpstream({'sprite/106001.png': (png.getvalue(), 'raw'), 'border/106001.json': (meta, 'meta')})
+        with mock.patch.object(image_library, 'fetch_document', side_effect=upstream):
+            first = logical_sprite('106001.png', make_request())
+            with Image.open(io.BytesIO(first.body)) as image:
+                self.assertEqual(image.size, (5, 3))
+                self.assertEqual(image.getbbox(), (1, 2, 3, 3))
+            cached = make_request({'if-none-match': first.headers['etag']})
+            self.assertEqual(logical_sprite('106001', cached).status_code, 304)
+            offset['X'] = 2
+            self.assertEqual(logical_sprite('106001', cached).status_code, 200)
+            upstream.files['sprite/106001.png'] = (first.body, 'complete')
+            self.assertEqual(logical_sprite('106001', make_request()).body, first.body)
+            offset['X'] = -2
+            with self.assertRaises(HTTPException) as failure:
+                logical_sprite('106001', make_request())
+            self.assertEqual(failure.exception.status_code, 502)
 
     def test_sprite_is_streamed_from_upstream(self):
         upstream = FakeUpstream({"sprite/106001.png": (b"\x89PNG-fake", "sprite111")})

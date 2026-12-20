@@ -217,6 +217,17 @@ class LuaRoundTripTests(unittest.TestCase):
 
 
 class PngTests(unittest.TestCase):
+    def setUp(self):
+        self.metas = self.enterContext(mock.patch('app.main.load_image_metas', return_value={}))
+
+    def test_trim_uses_original_canvas_and_bottom_offset_for_basic(self):
+        self.metas.return_value = {106001: {'width': 10, 'height': 8, 'trim': {
+            'width': 1.95, 'height': 1.95, 'x': 2.05, 'bottom': 1.05}}}
+        document = scene_with([image_element(width=10, height=8)])
+        with mock.patch('app.main.fetch_sprite_bytes', return_value=make_sprite_bytes(2)):
+            result = Image.open(io.BytesIO(export_png(ExportRequest(scene=document)).body))
+        self.assertEqual(result.getbbox(), (117, 91, 119, 93))
+
     def test_sprite_stretches_to_element_bounds_before_rotation(self):
         for tint in (False, True):
             for width, height in ((40, 20), (20, 40)):

@@ -92,7 +92,7 @@ class DepthClipPngTests(unittest.TestCase):
     def test_tilted_sprite_uses_the_same_near_plane(self):
         scene = scene_with({"type": "image", "imageAssetId": 106001, "imageType": "basic", "rotationX": 51})
         sprite = Image.new("RGBA", (18, 240), (0, 0, 255, 255))
-        with mock.patch("app.main.load_sprite_images", return_value={106001: sprite}):
+        with mock.patch("app.main.load_sprite_images", return_value={106001: sprite}), mock.patch('app.main.load_image_metas', return_value={}):
             image = Image.open(io.BytesIO(scene_to_png_bytes(scene))).convert("RGBA")
         self.assertEqual(image.getpixel((150, 190))[:3], (0, 0, 255))
         self.assertEqual(image.getpixel((150, 210))[3], 0)

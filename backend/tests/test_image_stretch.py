@@ -70,6 +70,12 @@ class SlicedSamplingTests(unittest.TestCase):
         # pixelsToUnits is deliberately not one; borders still stay at two scene units.
         self.assertEqual(image.getpixel((1, 1)), sprite().getpixel((1, 1)))
 
+    def test_fractional_size_keeps_border_in_scene_units(self):
+        image = render_sprite(scene(width=8.4).elements[0], sprite(), META)
+        self.assertEqual(image.size, (8, 10))
+        # Pixel 1 samples x = 1.5 * 8.4 / 8 = 1.575, blending 7.5% green.
+        self.assertEqual(image.getpixel((1, 0)), (235, 19, 0, 255))
+
     def test_zero_center_span_repeats_seam_instead_of_leaving_holes(self):
         source = Image.new("RGBA", (4, 4))
         quadrants = [COLORS[0], COLORS[1], COLORS[2], COLORS[3]]

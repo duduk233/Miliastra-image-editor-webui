@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import math
+import hashlib
 import re
 import urllib.error
 from concurrent.futures import ThreadPoolExecutor
@@ -398,6 +399,31 @@ def library_image_meta(image_id: str, request: Request, refresh: bool = False) -
     except image_library.LibraryUpstreamError as error:
         raise HTTPException(status_code=502, detail=f"素材元数据不可用：{error}") from error
     return library_proxy_response(result)
+
+
+@app.get('/api/library/logical/{image_id}')
+def logical_sprite(image_id: str, request: Request) -> Response:
+    """Same-origin logical texture for Basic, Stretch, tint, and mask rendering."""
+    try:
+        asset_id = int(image_library.normalize_image_id(image_id))
+        raw = image_library.get_sprite(asset_id).payload
+        meta = load_image_meta(asset_id)
+        if meta and 'trim' in meta:
+            with Image.open(io.BytesIO(raw)) as source:
+                restored = image_stretch.restore_sprite(source.convert('RGBA'), meta)
+                if source.size != restored.size:
+                    buffer = io.BytesIO()
+                    restored.save(buffer, format='PNG')
+                    raw = buffer.getvalue()
+    except image_library.LibraryIdError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except image_library.LibraryNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (image_library.LibraryUpstreamError, ValueError, OSError) as exc:
+        raise HTTPException(502, str(exc)) from exc
+    etag = '"' + hashlib.sha256(raw).hexdigest() + '"'
+    unchanged = image_library.etag_matches(request.headers.get('if-none-match'), etag)
+    return library_proxy_response(image_library.BundleResult(payload=raw, etag=etag, not_modified=unchanged), 'image/png')
 
 
 @app.get("/api/library/sprite/{image_id}")
@@ -1958,20 +1984,22 @@ def load_sprite_images(elements: list[SceneElementModel]) -> dict[int, Image.Ima
     return sprites
 
 
+def load_image_meta(asset_id: int) -> dict | None:
+    try:
+        return json.loads(image_library.get_image_meta(asset_id).payload or b"{}")
+    except image_library.LibraryNotFoundError:
+        return None
+    except (image_library.LibraryUpstreamError, urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail=f"Unable to load stretch metadata for image {asset_id}") from exc
+
+
 def load_image_metas(ids: list[int]) -> dict[int, dict]:
     """Deduplicate within this request, without a server cache."""
     ids = sorted(set(ids))
-    def fetch(asset_id):
-        try:
-            return json.loads(image_library.get_image_meta(asset_id).payload or b"{}")
-        except image_library.LibraryNotFoundError:
-            return None
-        except (image_library.LibraryUpstreamError, urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-            raise HTTPException(status_code=502, detail=f"Unable to load stretch metadata for image {asset_id}") from exc
     if not ids:
         return {}
     with ThreadPoolExecutor(max_workers=SPRITE_PREFETCH_WORKERS) as pool:
-        return {asset_id: meta for asset_id, meta in zip(ids, pool.map(fetch, ids)) if meta}
+        return {asset_id: meta for asset_id, meta in zip(ids, pool.map(load_image_meta, ids)) if meta}
 
 
 def load_stretch_metas(elements: list[SceneElementModel]) -> dict[int, dict]:
@@ -2006,11 +2034,15 @@ def resolve_scene_image_types(scene: SceneDocumentModel) -> tuple[SceneDocumentM
 
 def render_sprite(element: SceneElementModel, sprite: Image.Image, meta: dict | None = None) -> Image.Image:
     """Basic scales the whole texture; Stretch samples its three/nine-slice grid."""
-    target = (max(1, int(round(element.width))), max(1, int(round(element.height))))
+    try:
+        sprite = image_stretch.restore_sprite(sprite, meta)
+    except ValueError as exc:
+        raise HTTPException(502, f"Invalid sprite metadata for image {element.imageAssetId}: {exc}") from exc
+    target = (max(1, math.floor(element.width + .5)), max(1, math.floor(element.height + .5)))
     if element.imageType == "stretch" and meta and meta.get("stretchable"):
-        sprite = image_stretch.resize_sliced(sprite, target, meta)
+        sprite = image_stretch.resize_sliced(sprite, target, meta, (element.width, element.height))
     else:
-        sprite = sprite.resize(target, Image.Resampling.LANCZOS) if target != sprite.size else sprite.copy()
+        sprite = sprite.resize(target, Image.Resampling.BILINEAR) if target != sprite.size else sprite.copy()
     opacity = clamp01(element.opacity)
     if element.imageTint:
         rgba = color_with_alpha(element.color, 1.0)
@@ -2098,7 +2130,8 @@ def scene_to_png_bytes(scene: SceneDocumentModel, image_metas: dict[int, dict] |
 
     ordered_elements = sorted(scene.elements, key=lambda item: item.zIndex)
     sprites = load_sprite_images(ordered_elements)
-    metas = load_stretch_metas(ordered_elements) if image_metas is None else image_metas
+    metas = dict(image_metas or {})
+    metas.update(load_image_metas([asset_id for asset_id in sprites if asset_id not in metas]))
 
     for element in ordered_elements:
         rgba = color_with_alpha(element.color, element.opacity)

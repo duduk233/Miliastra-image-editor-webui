@@ -103,7 +103,7 @@ class PreviewGeometryTests(unittest.TestCase):
         sprite = Image.new("RGBA", (10, 10), (255, 0, 0, 255))
         buffer = io.BytesIO()
         sprite.save(buffer, "PNG")
-        with mock.patch("app.main.fetch_sprite_bytes", return_value=buffer.getvalue()):
+        with mock.patch("app.main.fetch_sprite_bytes", return_value=buffer.getvalue()), mock.patch('app.main.load_image_metas', return_value={}):
             pixel = render(scene).getpixel((150, 150))
         self.assertEqual(pixel[:3], (255, 0, 0))
         self.assertIn(pixel[3], (127, 128))

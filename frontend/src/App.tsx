@@ -35,7 +35,6 @@ import {
   DEFAULT_BACKDROP_URL,
   filterLibraryAssetIds,
   getCachedLibraryCatalog,
-  imageUrl,
   loadLibraryCatalog,
   loadSpriteMeta,
   readMetaCache,
@@ -4203,7 +4202,7 @@ function AssetSprite({ assetId, tint, color, imageType = "basic", width, height 
       </svg>
     );
   }
-  return <img className="asset-sprite" src={imageUrl(assetId)} alt="" draggable={false} loading="lazy" decoding="async" />;
+  return <img className="asset-sprite" src={assetMaskUrl(assetId)} alt="" draggable={false} loading="lazy" decoding="async" />;
 }
 
 async function loadSource(sourceType: SourceType, content: string, sourceName: string) {

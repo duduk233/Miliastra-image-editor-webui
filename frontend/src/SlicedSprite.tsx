@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { imageUrl, type SpriteMeta } from "./imageLibrary";
-import { rasterSliceRegions } from "./imageStretch";
+import { assetMaskUrl, type SpriteMeta } from "./imageLibrary";
+import { rasterizeSlices } from "./imageStretch";
 
 const sourceImages = new Map<string, Promise<HTMLImageElement>>();
 
@@ -30,7 +30,7 @@ export function SlicedSprite({ assetId, metadata, width, height, tint, color }: 
   const [failed, setFailed] = useState(false);
   const needsTint = Boolean(tint && color.toLowerCase() !== "#ffffff");
   const channels = [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16) / 255);
-  const url = imageUrl(assetId);
+  const url = assetMaskUrl(assetId);
   useEffect(() => {
     let active = true;
     void loadSource(url).then((image) => {
@@ -38,14 +38,8 @@ export function SlicedSprite({ assetId, metadata, width, height, tint, color }: 
       const canvas = canvasRef.current;
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Canvas rendering is unavailable");
-      const source = image;
       context.clearRect(0, 0, canvas.width, canvas.height);
-      context.imageSmoothingEnabled = true;
-      context.imageSmoothingQuality = "low";
-      for (const { source: crop, target } of rasterSliceRegions(metadata, canvas.width, canvas.height,
-        image.naturalWidth, image.naturalHeight)) {
-        context.drawImage(source, crop[0], crop[1], crop[2], crop[3], target[0], target[1], target[2], target[3]);
-      }
+      context.drawImage(rasterizeSlices(image, metadata, width, height, canvas.width, canvas.height), 0, 0);
       setFailed(false);
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
@@ -57,7 +51,7 @@ export function SlicedSprite({ assetId, metadata, width, height, tint, color }: 
         <feComponentTransfer><feFuncR type="linear" slope={channels[0]} /><feFuncG type="linear" slope={channels[1]} /><feFuncB type="linear" slope={channels[2]} /></feComponentTransfer>
       </filter></defs>
     </svg>
-    {failed ? <img className="asset-sprite" src={imageUrl(assetId)} alt="" draggable={false} /> : null}
+    {failed ? <img className="asset-sprite" src={url} alt="" draggable={false} /> : null}
     <canvas ref={canvasRef} className="asset-sprite" data-image-type="stretch" aria-hidden="true"
       width={Math.max(1, Math.round(width))} height={Math.max(1, Math.round(height))}
       style={{ display: failed ? "none" : undefined, filter: needsTint ? `url(#${filterId})` : undefined }} />

@@ -1,7 +1,7 @@
 import { fillActive, luaMaskActive, luaMaskOf, type LuaMask } from "./luaMask";
 import { rotationMatrix } from "./rotation";
 import { drawBasicMask, isBasicMask } from "./maskShapes";
-import { rasterSliceRegions, supportsImageStretch } from "./imageStretch";
+import { rasterizeSlices, supportsImageStretch } from "./imageStretch";
 import type { MaskAsset } from "./maskAssets";
 import { alphaContourPath } from "./maskGuides";
 
@@ -142,13 +142,7 @@ function contourCanvas(mask: LuaMask, width: number, height: number, feather: { 
     const { image, metadata } = asset;
     const stretch = mask.imageType !== "basic" && supportsImageStretch(metadata);
     if (stretch && metadata) {
-      // Scale metadata into this bounded raster so borders retain scene-unit thickness.
-      const scaled = { ...metadata, width: metadata.width * w / width, height: metadata.height * h / height,
-        border: { left: metadata.border.left * w / width, right: metadata.border.right * w / width,
-          top: metadata.border.top * h / height, bottom: metadata.border.bottom * h / height } };
-      for (const { source: [sx, sy, sw, sh], target: [x, y, tw, th] } of rasterSliceRegions(scaled, w, h, image.naturalWidth, image.naturalHeight)) {
-        ctx.drawImage(image, sx, sy, sw, sh, x, y, tw, th);
-      }
+      ctx.drawImage(rasterizeSlices(image, metadata, width, height, w, h), 0, 0);
     } else ctx.drawImage(image, 0, 0, w, h);
   }
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);

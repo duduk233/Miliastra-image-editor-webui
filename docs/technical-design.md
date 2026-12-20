@@ -56,7 +56,7 @@
 
 ## 渲染策略与证据边界
 
-- 图片类型按素材边框判断：任一边界大于零可拉伸，无边框只支持基础。浏览器整数切片与 PNG 共用边界语义，缩略图不作绘图贴图。
+- 图片类型按素材边框判断：任一边界大于零可拉伸，无边框只支持基础。场景及蒙版从 `/api/library/logical/{id}.png` 获取逻辑贴图，PNG 导出使用相同的还原函数。按 `m_Rect` 和左下 `textureRectOffset` 补透明留白，完整 PNG 不重复补边，无裁切记录时保留原图；目录原图及元件不变。切片在像素中心双线性采样，零宽中心重复接缝，Pillow 与浏览器可能有取整差异。此处对齐模拟器预览，尚无全素材真机结论。
 - TORDER-01 导入对照确认了父缩放关系和填充分界。圆形蒙版细边以及 106030 的拉伸圆角和线宽仍有差异。图中 WebUI 的空白格超出了其场景模型能表达的层级范围。[导入画面对照](../demo/transform-order-probe/renders-20261206/detail-comparison.png)
 - [FEATHER-01](../demo/feather-calibration-probe/README.md)的原始 PNG 来自原生编辑器 90% 画布预览。矩形 Pixel 预览现采用 `t=clamp(边缘内距/(局部宽度×0.83),0,1)`、`alpha=t²(3−2t)`，两轴相乘；0.83 是显示校准，不写回保存或导出。[位置对齐后的对照](../demo/feather-calibration-probe/preview-comparison.png)与[测量数据](../demo/feather-calibration-probe/preview-fix.json)使用实际预览代码，未逐边平移。该近似不代表已确定原生着色器或跨分辨率公式。
 - [FEATHER-02](../demo/contour-feather-probe/README.md)原始 PNG 确认受测五种非矩形蒙版的 Pixel 羽化来自控件矩形边界，斜边、凹角与孔洞不另起渐变。两端将原轮廓 alpha 乘以矩形两轴平滑渐变，栅格采样留白不计入边缘内距。[完整像素与稳定采样对照](../demo/contour-feather-probe/device-20261206-2108.md)分别保留羽化误差和代理轮廓残差。其它图片沿用同一预览策略，尚未逐素材验证。

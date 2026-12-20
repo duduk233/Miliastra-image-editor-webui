@@ -22,7 +22,7 @@ import { assetMaskUrl, loadSpriteMeta, type SpriteMeta } from "./imageLibrary";
 import { loadMaskAsset, type MaskAsset } from "./maskAssets";
 import { createMaskPreview, maskPreviewBounds, type MaskPreview } from "./maskPreview";
 import { luaMaskOf, type LuaMask } from "./luaMask";
-import { rasterSliceRegions, supportsImageStretch } from "./imageStretch";
+import { rasterizeSlices, supportsImageStretch } from "./imageStretch";
 import { isBasicMask } from "./maskShapes";
 import { getPrefabInfo } from "./prefabLibrary";
 import { DEFAULT_TEXTBOX, textBoxOf, parseRichText } from './textBox';
@@ -342,9 +342,7 @@ function drawSprite(
   context.imageSmoothingEnabled = true;
   if (stretch && meta && supportsImageStretch(meta)) {
     context.imageSmoothingQuality = "low";
-    for (const { source, target } of rasterSliceRegions(meta, width, height, image.naturalWidth, image.naturalHeight)) {
-      context.drawImage(image, source[0], source[1], source[2], source[3], target[0], target[1], target[2], target[3]);
-    }
+    context.drawImage(rasterizeSlices(image, meta, width, height), 0, 0, width, height);
   } else {
     context.imageSmoothingQuality = "high";
     context.drawImage(image, 0, 0, width, height);

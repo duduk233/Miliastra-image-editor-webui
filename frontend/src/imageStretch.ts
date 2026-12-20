@@ -61,22 +61,44 @@ export function sliceRegions(meta: SpriteMeta, width: number, height: number): S
   return regions;
 }
 
-/** Shared integer boundaries avoid both transparent gaps and alpha overlap between slices. */
-export function rasterSliceRegions(meta: SpriteMeta, width: number, height: number,
-  textureWidth = meta.width, textureHeight = meta.height): SliceRegion[] {
-  if (!(textureWidth > 0 && textureHeight > 0)) return [];
-  const sample = (position: number, span: number, scale: number, extent: number) => {
-    if (span > 0) return [position * scale, span * scale];
-    // A zero-width center repeats the bilinear seam sample; edge seams clamp to the texture.
-    const band = Math.min(scale / 256, extent);
-    return [Math.max(0, Math.min(extent - band, position * scale - band / 2)), band];
+/** Sample at pixel centers in logical coordinates, with premultiplied alpha across seams. */
+const pixels = new WeakMap<HTMLImageElement, ImageData>();
+export function rasterizeSlices(image: HTMLImageElement, meta: SpriteMeta, width: number, height: number,
+  w = Math.max(1, Math.round(width)), h = Math.max(1, Math.round(height))) {
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d")!;
+  let input = pixels.get(image);
+  if (!input) {
+    const src = document.createElement("canvas");
+    src.width = image.naturalWidth; src.height = image.naturalHeight;
+    const source = src.getContext("2d")!;
+    source.drawImage(image, 0, 0);
+    input = source.getImageData(0, 0, src.width, src.height);
+    pixels.set(image, input);
+  }
+  const lookup = (size: number, original: number, before: number, after: number, span: number, count: number) => {
+    const { source, target } = axis(original, before, after, span);
+    return Array.from({ length: count }, (_, i) => {
+      const p = (i + .5) * span / count;
+      const j = p < target[1] ? 0 : p < target[2] ? 1 : 2;
+      const t = target[j+1] > target[j] ? (p-target[j]) / (target[j+1]-target[j]) : 0;
+      const uv = Math.max(0, Math.min(size-1, (source[j] + t * (source[j+1]-source[j])) * size / original - .5));
+      const a = Math.floor(uv);
+      return [a, Math.min(size-1, a+1), uv-a];
+    });
   };
-  return sliceRegions(meta, width, height).flatMap(({ source: [sx, sy, sw, sh], target: [x, y, w, h] }) => {
-    const left = Math.round(x), top = Math.round(y);
-    const right = Math.round(x + w), bottom = Math.round(y + h);
-    if (right <= left || bottom <= top) return [];
-    const [sourceX, sourceWidth] = sample(sx, sw, textureWidth / meta.width, textureWidth);
-    const [sourceY, sourceHeight] = sample(sy, sh, textureHeight / meta.height, textureHeight);
-    return [{ source: [sourceX, sourceY, sourceWidth, sourceHeight], target: [left, top, right - left, bottom - top] }];
-  });
+  const { data, width: stride } = input, output = ctx.createImageData(w, h);
+  const xs = lookup(stride, meta.width, meta.border.left, meta.border.right, width, w);
+  const ys = lookup(input.height, meta.height, meta.border.top, meta.border.bottom, height, h);
+  for (let y=0; y<h; y++) for (let x=0; x<w; x++) {
+    const [x0,x1,fx] = xs[x], [y0,y1,fy] = ys[y];
+    const i = (y0*stride+x0)*4, j = (y0*stride+x1)*4, k = (y1*stride+x0)*4, l = (y1*stride+x1)*4;
+    const a = data[i+3]*(1-fx)*(1-fy), b = data[j+3]*fx*(1-fy), c = data[k+3]*(1-fx)*fy, d = data[l+3]*fx*fy;
+    const alpha = a+b+c+d, dest = (y*w+x)*4;
+    output.data[dest+3] = Math.round(alpha);
+    if (alpha) for (let q=0; q<3; q++) output.data[dest+q] = Math.round((data[i+q]*a+data[j+q]*b+data[k+q]*c+data[l+q]*d)/alpha);
+  }
+  ctx.putImageData(output, 0, 0);
+  return canvas;
 }

@@ -9,7 +9,7 @@ function moduleUrl(path) {
   });
   return `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`;
 }
-const { defaultLibraryImageSize, sliceRegions, rasterSliceRegions, resolveImageType, resolveOptionalImageType, supportsImageStretch, normalizeImageElement } = await import(moduleUrl("../src/imageStretch.ts"));
+const { defaultLibraryImageSize, sliceRegions, rasterizeSlices, resolveImageType, resolveOptionalImageType, supportsImageStretch, normalizeImageElement } = await import(moduleUrl("../src/imageStretch.ts"));
 const library = await import(moduleUrl("../src/imageLibrary.ts"));
 const meta = { id: 106030, width: 90, height: 90, stretchable: true,
   border: { left: 45, right: 45, top: 45, bottom: 45 } };
@@ -96,18 +96,19 @@ test("oversized source borders normalize before fitting the target", () => {
   assert.deepEqual(sliceRegions(meta, 0, 10), []);
 });
 
-test("raster slices cover each pixel once at fractional borders and keep zero-span samples inside the source", () => {
-  const fractional = { ...meta, border: { left: 44.4, right: 45.6, top: 44.7, bottom: 45.3 } };
-  const edge = { ...meta, border: { left: 90, right: 0, top: 90, bottom: 0 } };
-  for (const [metadata, width, height] of [[meta, 136, 96], [fractional, 407, 265],
-                                          [fractional, 40, 31], [edge, 136, 96]]) {
-    const coverage = new Uint8Array(width * height);
-    for (const { source: [sx, sy, sw, sh], target: [x, y, w, h] } of rasterSliceRegions(metadata, width, height, 180, 180)) {
-      assert.ok(sw > 0 && sh > 0 && sx >= 0 && sy >= 0 && sx + sw <= 180 && sy + sh <= 180);
-      for (let row = y; row < y + h; row++) for (let column = x; column < x + w; column++) coverage[row * width + column]++;
-    }
-    assert.ok(coverage.every(count => count === 1), "no pixel may be empty or composited twice");
+test("zero-span slices repeat the alpha-weighted sample, including fractional borders", t => {
+  const original = globalThis.document;
+  t.after(() => { globalThis.document = original; });
+  const source = { width: 2, height: 1, data: [255,0,0,255, 0,0,255,0] };
+  const image = { naturalWidth: 2, naturalHeight: 1 };
+  let pixels;
+  globalThis.document = { createElement: () => ({ getContext: () => ({ drawImage() {}, getImageData: () => source,
+    createImageData: (w,h) => ({ data: new Uint8ClampedArray(w*h*4) }), putImageData: output => { pixels = output.data; } }) }) };
+  for (const [left, alpha] of [[1,128], [.75,191], [1.25,64]]) {
+    rasterizeSlices(image, { width: 2, height: 1, border: { left, right: 2-left, top: 0, bottom: 0 } }, 7, 1);
+    for (let i=1; i<=5; i++) assert.deepEqual([...pixels.slice(i*4,i*4+4)], [255,0,0,alpha]);
   }
+  assert.equal(library.assetMaskUrl(100108), '/api/library/logical/100108.png');
 });
 
 test("repeated sprites share metadata requests and failed requests can retry", async () => {

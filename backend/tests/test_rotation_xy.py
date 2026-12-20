@@ -129,7 +129,7 @@ class RotationXYTests(unittest.TestCase):
         for axis in ("rotationX", "rotationY"):
             for angle, ratio in ((0, 1), (60, .5), (90, 0), (120, -.5), (180, -1)):
                 source = scene("image", imageAssetId=106001, imageType="basic", **{axis: angle})
-                with mock.patch("app.main.load_sprite_images", return_value={106001: sprite}):
+                with mock.patch("app.main.load_sprite_images", return_value={106001: sprite}), mock.patch('app.main.load_image_metas', return_value={}):
                     image = Image.open(io.BytesIO(scene_to_png_bytes(source)))
                 if angle == 90:
                     self.assertIsNone(image.getchannel("A").getbbox())

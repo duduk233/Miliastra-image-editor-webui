@@ -5,7 +5,7 @@
  * 缓存全部落在浏览器这一侧：
  * 1. HTTP 缓存：索引响应带 OSS 的 ETag 与 12 小时 max-age，窗口内浏览器不回访
  * 2. localStorage：首屏直接渲染，窗口过期后带 If-None-Match 静默校验（服务端转译成上游条件请求，命中即 304）
- * 3. 图片本体直连 OSS，交给浏览器 HTTP 缓存（OSS 返回 max-age=43200）+ 懒加载
+ * 3. 素材目录原图直连 OSS；场景贴图走同源逻辑画布代理，两者独立缓存。
  *
  * 元数据（尺寸 / 九宫格）只在用户选中素材时按需拉取，并长期缓存在 localStorage。
  */
@@ -612,14 +612,9 @@ export function imageUrl(imageId: number): string {
 /** 编辑器「默认背景图」：千星 UIPage 参考图，仅作画布查看背景，不进场景也不导出 */
 export const DEFAULT_BACKDROP_URL = `${OSS_IMAGE_BASE}/UIPage.png`;
 
-/**
- * 同源贴图地址，专供 CSS 遮罩（染色）使用。
- * CSS mask 要求资源 CORS-same-origin —— 直接用 OSS 地址会让元素整块消失
- * （实测：跨域遮罩的元素像素完全透明），因此染色走本代理。
- * 彩色素材的 <img> 仍然直连 OSS，不消耗后端带宽。
- */
+/** 场景、蒙版和导出预览使用还原透明留白的同源贴图。素材库仍提供原始下载。 */
 export function assetMaskUrl(imageId: number): string {
-  return `${API_BASE}/sprite/${imageId}.png`;
+  return `${API_BASE}/logical/${imageId}.png`;
 }
 
 export function readMetaCache(imageId: number): SpriteMeta | null | undefined {

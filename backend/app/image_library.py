@@ -2,8 +2,8 @@
 
 为什么需要这层代理：`oss.070077.xyz` 不返回 Access-Control-Allow-Origin，
 浏览器能显示 <img>，但 fetch() 取 data.json 会被 CORS 拦掉。因此索引与元数据
-统一走后端；图片本体在前端直连 OSS，只有 PNG 导出合成与单色染色代理会在
-服务端取贴图字节（`fetch_sprite_bytes`，同样不落盘不缓存）。
+统一走后端；素材目录原图直连 OSS，场景显示、染色、遮罩及 PNG 合成在
+服务端取贴图字节，按元数据还原透明留白。
 
 设计约束：**后端无状态、不落盘、不缓存**。复用全部交给浏览器：
 - 响应带 OSS 的 ETag 与 `Cache-Control: max-age=43200`（与 OSS 自身一致）
@@ -394,7 +394,7 @@ def get_sprite(image_id: str | int, if_none_match: str | None = None, *, force: 
 
     单色素材要靠 CSS mask 染色，而 CSS 遮罩要求资源 CORS-same-origin，
     跨域遮罩会让元素**整块消失**（实测：跨域 mask 的元素像素全透明）。
-    因此前端只在需要染色时改走本代理，彩色素材仍然直连 OSS。
+    本函数提供原始 PNG；场景逻辑贴图由 logical_sprite 还原留白。
     """
     normalized = normalize_image_id(image_id)
     document = fetch_document(
@@ -663,7 +663,18 @@ def normalize_sprite_meta(image_id: str, raw: dict) -> dict:
     right = _as_float(border.get("Z"))
     top = _as_float(border.get("W"))
 
+    rd = raw.get('m_RD')
+    trim = {}
+    if isinstance(rd, dict) and ('textureRect' in rd or 'textureRectOffset' in rd):
+        texture, offset = rd.get('textureRect'), rd.get('textureRectOffset')
+        if not isinstance(texture, dict) or not isinstance(offset, dict):
+            raise LibraryUpstreamError('Invalid sprite trim metadata')
+        settings = rd.get('settingsRaw')
+        trim = {'trim': {'x': offset.get('X'), 'bottom': offset.get('Y'),
+                         'width': texture.get('width'), 'height': texture.get('height'),
+                         'rotation': settings.get('packingRotation') if isinstance(settings, dict) else None}}
     return {
+        **trim,
         "id": int(image_id),
         "width": round(_as_float(rect.get("width")), 4),
         "height": round(_as_float(rect.get("height")), 4),
