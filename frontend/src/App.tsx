@@ -25,6 +25,8 @@ import { LayerTree } from "./LayerTree";
 import { LayerAlignment } from './LayerAlignment';
 import { LayerMenu, type LayerMenuAt } from './LayerMenu';
 import { AiScopeStrip, LayerDialog, LayerReview } from './LayerReview';
+import { createReviewStore } from './artReview';
+import { ArtReviewPanel, ReviewButton, type ReviewPosition } from './ArtReviewPanel';
 import { layerInScope, layerSelection, layersAtPoint, nextHit, toggleLayerFlag, type LayerFlag } from './layerInteraction';
 import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, ChevronRight, Copy, CopyPlus, Eye, EyeOff,
   FolderPlus, Group, LocateFixed, Lock, LockOpen, MoreHorizontal, ClipboardPaste, Scan, Sparkles, Trash2, Ungroup, X } from 'lucide-react';
@@ -531,6 +533,12 @@ function App() {
   const [aiScope,setAiScopeState] = useState<string|null>(null);
   const aiScopeRef = useRef<string|null>(null);
   const [aiEdit,setAiEdit] = useState<AiEditChange|null>(null);
+  const [review]=useState(createReviewStore);
+  const reviewPosition=useRef<ReviewPosition>();
+  const [reviewOpen,setReviewOpen]=useState(false);
+  function allowReplacement() {
+    return !review.get().notes.length || window.confirm(lang==='zh'?'替换作品将清空批注。请先保存批注 JSON。继续替换？':'Replacing artwork clears notes. Save your review JSON first. Continue?');
+  }
   const [showChangesRequest,setShowChangesRequest] = useState(0);
   const revertAi = useRef<RevertLayerEdit|null>(null);
   const changedLayers = useMemo(()=>{
@@ -545,6 +553,8 @@ function App() {
     setLeftTab('layers');
   }
   function resetLayerView() {
+    reviewPosition.current=undefined;
+    review.save([]);setReviewOpen(false);
     setLayerReset(value=>value+1);
     setRenameRequest(null); setHoveredRow(null); setHoveredShape(null); setSolo(false);
     setAiEdit(null); setShowChangesRequest(0);
@@ -632,7 +642,7 @@ function App() {
     return ()=>abort.abort();
   }, [scene]);
   useEffect(() => {
-    if (!playing || !clip || !clip.duration) return;
+    if (reviewOpen || !playing || !clip || !clip.duration) return;
     const start = performance.now(), offset=playhead.current;
     let handle=0;
     function tick(now: number) {
@@ -642,7 +652,7 @@ function App() {
     }
     handle=requestAnimationFrame(tick);
     return ()=>cancelAnimationFrame(handle);
-  }, [playing,clip]);
+  }, [playing,clip,reviewOpen]);
   async function applySpine(motion: SpineMotion | null) {
     const current=sceneRef.current;
     const compiled=motion ? await compileSpine(current,motion) : null;
@@ -1458,6 +1468,7 @@ function App() {
 
   async function handleImport() {
     if (!sourceContent.trim()) {
+      if(!allowReplacement())return;
       const emptyScene = EMPTY_SCENE();
       commitScene(emptyScene);
       resetLayerView();
@@ -1476,6 +1487,7 @@ function App() {
         setStatus(lang === 'zh' ? '场景已更改，请重新导入。' : 'Scene changed. Import again.');
         return;
       }
+      if(!allowReplacement())return;
       commitScene(data.scene);
       resetLayerView();
       enterGroup(null);
@@ -1555,6 +1567,7 @@ function App() {
   // ---- WebMCP：向浏览器 AI 代理（Chrome WebMCP / ChatGPT site tools）暴露编辑器工具 ----
   const webmcpBridgeRef = useRef<() => EditorBridge>(null!);
   webmcpBridgeRef.current = () => ({
+    review,
     ...createSceneDraft(sceneRef.current, {
       selection: selectionRef.current, scope: editingGroupRef.current, groupName: t('groups.defaultName'),
       create: createShape, update: (updates,current,write)=>applyElementUpdates(updates,current,write,!aiScopeRef.current),
@@ -1563,7 +1576,7 @@ function App() {
     context: () => ({revision:revision.current, selection:selectionRef.current, editingGroup:editingGroupRef.current, aiScope:aiScopeRef.current,
       busy: !!(interactionRef.current || nudgeRef.current || demoLoading),
       canUndo:historyIndexRef.current > 0, canRedo:historyIndexRef.current < historyRef.current.length-1,
-      playing, preview:spinePreview, time:playhead.current, duration:clip?.duration ?? null, zoom:zoomRef.current}),
+      playing:playing&&!reviewOpen, preview:spinePreview, time:playhead.current, duration:clip?.duration ?? null, zoom:zoomRef.current}),
     onAiEdit: setAiEdit,
     bindRevert: (handler:RevertLayerEdit)=>{revertAi.current=handler;},
     publish: draft => {
@@ -1676,6 +1689,7 @@ function App() {
   }
 
   function loadSampleScene() {
+    if(!allowReplacement())return;
     const sample = buildSampleScene(shapeLabels, t("sample.sceneName"));
     commitScene(sample);
     resetLayerView();
@@ -2667,7 +2681,11 @@ function App() {
 
         <section className={`canvas-area${clip ? ' with-motion' : ''}`} data-tour="canvas">
           {spineDialog && <SpinePanel scene={scene} zh={lang==='zh'} apply={applySpine} close={()=>setSpineDialog(false)}/>}
+          {reviewOpen && <ArtReviewPanel scene={scene} store={review} selection={selectionIds} initial={reviewPosition.current}
+            close={position=>{reviewPosition.current=position;setReviewOpen(false);}}
+            reveal={ids=>{setPlaying(false);setSpinePreview(false);enterGroup(null);revealLayers(ids);}}/>}
           <div className="canvas-toolbar">
+            <ReviewButton store={review} disabled={demoLoading} open={()=>{finishNudge();setReviewOpen(true);}}/>
             <button className="tool-toggle motion-launch" title={lang === 'zh' ? '给现有图层做动画，也可以交给 AI 编辑' : 'Animate existing layers yourself or with AI'} onClick={()=>setSpineDialog(true)}><Icon name="motion" size={16}/>{lang === 'zh' ? '图层动画' : 'Layer animation'}</button>
             {spineError && <span role="alert">{spineError}</span>}
             <button className="icon-btn" onClick={() => handleZoomChange(zoom - 0.1)} disabled={zoom <= 0.25} title={t("canvas.zoomOut")}>

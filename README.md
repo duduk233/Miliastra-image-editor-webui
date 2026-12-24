@@ -62,6 +62,8 @@ Adding or pasting inserts above the selected node at the same level. With no sel
 
 ## Use with AI / WebMCP
 
+Choose **Annotate** above the canvas to pin feedback to layers, draw boxes and move arrows, or protect a group from AI edits. Review [AI replies](docs/webmcp.md#画布批注), compare the original and current artwork, then confirm or request changes. Save the artwork and review as separate JSON files before reloading.
+
 If your browser or AI client supports WebMCP, you can hand the canvas over to an AI. It can search assets, look at the canvas, edit in bulk, import, export and undo. Once the editor is open, ask it to call `get_editor_guide` for examples of reading the canvas, layers, assets and previews. Then describe what you want it to do in that tab, for example:
 
 > Keep the existing artwork and make a 600×400 title card with a dark background, three image elements and a centered title. Export JSON when finished.

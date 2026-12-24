@@ -5,27 +5,87 @@ import {loadEditor} from './loadEditor.mjs';
 
 const {registerEditorTools} = await loadEditor('webmcp');
 const {createSceneDraft} = await loadEditor('sceneDraft');
+const {createReviewStore,createNote} = await loadEditor('artReview');
 const original = JSON.parse(readFileSync(new URL('../../demo/shuttle-hatch.json',import.meta.url)));
 function editor(t) {
+  const review=createReviewStore();
   let scene = structuredClone(original), revision = 10, busy = false;
   const tools = new Map();
   const old = globalThis.document;
   globalThis.document = {modelContext:{registerTool(tool){tools.set(tool.name,tool);}}};
   const validate = t.mock.method(globalThis,'fetch',async()=>Response.json({ok:true,animationValid:true,warnings:[]}));
   const dispose = registerEditorTools(()=>({
-    ...createSceneDraft(scene,{selection:['canopy'],scope:null,groupName:'group'}),
+    review,...createSceneDraft(scene,{selection:['canopy'],scope:null,groupName:'group',empty:()=>({...scene,elements:[],layers:[],spine:null})}),
     context:()=>({revision,selection:['canopy'],busy}),
     publish: draft=>{scene=draft.scene;revision++;return scene;}
   }));
   t.after(()=>{dispose();globalThis.document=old;});
   const call=(name,args={},signal)=>tools.get(name).execute(args,{signal});
-  return {call,validate,scene:()=>scene,busy:v=>{busy=v;},manual:next=>{scene=next;revision++;}};
+  return {review,call,validate,scene:()=>scene,busy:v=>{busy=v;},manual:next=>{scene=next;revision++;}};
 }
 const step=(tool,args)=>({tool,args});
 const rename=step('update_layer',{id:'canopy',name:'New canopy'});
 const move=step('translate_layers',{ids:['canopy'],dx:20});
 const edit=step('edit_spine_keys',{target:'bones',name:'hinge',property:'rotate',edits:[{time:1.1,key:{value:-55}}]});
 const apply=(call,operations,args={})=>call('apply_operations',{baseRevision:10,operations,...args});
+
+const mark={type:'arrow',from:{x:120,y:60},to:{x:130,y:52}};
+const protectedNote=()=>({...createNote(original,mark),targetIds:['canopy'],intent:'protect'});
+
+test('annotation tools share live notes, isolate artwork and reject stale replies and confirmations',async t=>{
+  const {review,call,scene}=editor(t);
+  const add={action:'add',baseRevision:10,reviewRevision:0,note:{...mark,targetIds:['canopy'],text:'move it'}};
+  const added=await call('update_annotation',add);
+  assert.equal(added.ok,true,JSON.stringify(added));
+  assert.deepEqual(added.notes[0].delta,{dx:10,dy:-8});
+  assert.equal(added.notes[0].author,'ai');
+  assert.equal((await call('get_editor_context')).annotationCount,1);
+  const reply={action:'reply',baseRevision:10,reviewRevision:1,id:added.notes[0].id,reply:'moved',status:'changed'};
+  assert.equal((await call('update_annotation',{...reply,status:'confirmed'})).ok,false);
+  assert.equal((await call('update_annotation',reply)).notes[0].reply,'moved');
+  assert.equal((await call('update_annotation',reply)).code,'REVIEW_CONFLICT');
+  assert.equal((await call('update_annotation',{...reply,baseRevision:9})).code,'REVISION_CONFLICT');
+  assert.equal((await call('get_annotations')).revision,10);
+  assert.deepEqual(scene(),original);
+  assert.equal(review.get().baseline,scene());
+  review.save([{...review.get().notes[0],status:'confirmed'}],scene());
+  assert.equal((await call('update_annotation',{...reply,reviewRevision:3})).ok,false);
+  assert.equal((await call('get_annotations')).notes[0].status,'confirmed');
+});
+
+test('malformed annotations, unknown targets and AI protection requests never write',async t=>{
+  const {call}=editor(t);
+  for(const fields of [{type:'freehand'},{from:{x:-1,y:2}},{to:null},{targetIds:['absent']},{referenceId:'absent'},
+    {intent:'protect'},{color:'blue'},{text:'a'.repeat(2001)}]) {
+    const res=await call('update_annotation',{action:'add',baseRevision:10,reviewRevision:0,note:{...mark,text:'ok',...fields}});
+    assert.equal(res.ok,false,JSON.stringify(res));
+  }
+  assert.equal((await call('get_annotations')).reviewRevision,0);
+});
+
+test('protected groups block old plans, direct changes, history and whole scene replacement',async t=>{
+  const {review,call,scene}=editor(t);
+  const plan=await apply(call,[move],{dryRun:true});
+  review.save([protectedNote()],scene());
+  assert.deepEqual((await call('get_editor_context')).protectedIds,['canopy']);
+  assert.equal((await call('apply_operations',{baseRevision:10,planId:plan.planId})).code,'PROTECTED_LAYER');
+  assert.equal((await call('update_layer',{id:'canopy',visible:false})).code,'PROTECTED_LAYER');
+  assert.equal((await call('undo')).code,'PROTECTED_LAYER');
+  assert.equal((await call('redo')).code,'PROTECTED_LAYER');
+  assert.equal((await call('clear_canvas')).code,'ACTIVE_REVIEW');
+  assert.deepEqual(scene(),original);
+  assert.equal((await call('translate_layers',{ids:['lamp'],dx:1})).ok,true);
+});
+
+test('protection added while validation runs stops the in-flight edit',async t=>{
+  const {review,call,validate,scene}=editor(t);
+  validate.mock.mockImplementationOnce(async()=>{
+    review.save([protectedNote()],scene());
+    return Response.json({ok:true,animationValid:true,warnings:[]});
+  });
+  assert.equal((await apply(call,[move])).code,'PROTECTED_LAYER');
+  assert.deepEqual(scene(),original);
+});
 
 test('dry run stages layer and motion changes; commit uses exact generated IDs once',async t=>{
   const {call,scene}=editor(t);

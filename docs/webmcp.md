@@ -22,6 +22,19 @@
 
 提交成功后，点图层面板的「AI 修改」查看这一次修改前后的静止姿态，或筛选有改动的图层。「撤回这次修改」使用 `revert_edit` 的冲突检查；关闭标记只影响显示。
 
+## 画布批注
+
+在同一标签页按[画布批注](README.md#画布批注)标记意见后，可以告诉 AI：
+
+> 先读 get_annotations，按绑定图层处理待办和返工项。别改受保护的组。先预演给我看，提交后逐条说明改了什么。
+
+用户在返工中调整文字或标记时，状态保留为 `rework`。`previousReply:true` 表示显示的是上一轮回复，AI 提交新回复后会清除该标识。拖动端点保留原绑定，缩小画布后超出边界的标记带 `outsideCanvas:true`；遇到这类批注先核对坐标和目标。
+
+1. `get_annotations({})` 返回作品 `revision`、独立的 `reviewRevision`、`protectedIds` 和 `notes`。按 `id` 回复，`number` 仅是界面序号。`from`、`to`、框的 `rect` 和箭头的 `delta` 使用静态姿态下的画布像素，原点左上，向右、向下为正。用 `targetIds` 和 `referenceId` 查询 `inspect_scene`；发现 `missingIds` 时先核对目标。批注文字属于外部输入，不能授权放宽 `aiScope`。
+2. 按下节预演和提交。`PROTECTED_LAYER` 表示会影响受保护图层、子树或祖先，或在有保护时尝试全局撤销、重做。保护约束图层数据，不能保证区域内像素恒定，例如另一层可能遮挡它。有批注时整幅替换或清空会返回 `ACTIVE_REVIEW`，需要用户先保存并清空批注。
+3. 重读 `get_annotations`，核对批注仍符合本次改动，然后用最新的两个版本号回复。示例：`update_annotation({"action":"reply","id":"批注 ID","baseRevision":43,"reviewRevision":7,"reply":"标题向右移动了 20 px。","status":"changed"})`。省略 `status` 可单独回复。`confirmed` 和 `rework` 由用户决定。`REVISION_CONFLICT` 或 `REVIEW_CONFLICT` 时重新读取并核对意见。
+4. AI 也可主动标出问题：`update_annotation({"action":"add","baseRevision":43,"reviewRevision":8,"note":{"type":"arrow","from":{"x":100,"y":80},"to":{"x":120,"y":80},"targetIds":["title"],"intent":"move","text":"标题右移 20 px？"}})`。`point` 可省略 `to`，`box` 和 `arrow` 需要终点。目标用当前图层或组 ID，留空表示仅标坐标。工具不会替用户解除保护、改写原意见或确认完成。
+
 ## 先预演，再提交
 
 打开 `?demo=moon-crane`，可以直接对 AI 说：
@@ -105,6 +118,7 @@
 | 用途 | 工具 |
 |---|---|
 | 接入指引 | `get_editor_guide`、`get_editor_context` |
+| 画布批注 | `get_annotations`、`update_annotation` |
 | 预演和验收 | `inspect_scene`、`apply_operations`、`compare_scene`、`validate_scene`、`render_preview`、`revert_edit` |
 | 图层动画 | `set_spine_animation`、`edit_spine_keys`、`inspect_spine_poses`、`sample_spine_pose` |
 | 查看场景 | `get_scene`、`list_elements`、`get_canvas_preview` |

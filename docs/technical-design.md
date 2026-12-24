@@ -9,6 +9,7 @@
 | 页面、场景状态与历史 | `frontend/src/App.tsx` |
 | 多选、命中、对齐与键盘操作 | `editorSelection.ts`、`layerInteraction.ts`、`alignLayers.ts`、`ShortcutHelp.tsx` |
 | 图层菜单、AI 编辑范围和改动对比 | `LayerMenu.tsx`、`layerAi.ts`、`LayerReview.tsx` |
+| 画布批注 | `artReview.ts` 保存标签页批注、版本与基准场景引用；`ArtReviewPanel.tsx`、`ReviewCanvas.tsx`、`reviewImage.ts` 处理审稿及批注 PNG。`aiWorkflow.ts` 在异步校验后复核受保护图层。批注不写入 `SceneDocument`、作品历史或交付文件。 |
 | 图层树、分组与片段复制 | `sceneLayers.ts`、`LayerTree.tsx`；后端 `scene_layers.py`、`lua_layers.py` |
 | 页面 AI 工具 | `webmcp.ts` 注册和解析参数；`aiWorkflow.ts` 管版本、预演、提交与撤回；`sceneDraft.ts` 处理草稿编辑；`sceneInspection.ts` 分析和对比；`renderPreview.ts` 离屏取图 |
 | 图片和元件目录 | 前端 `imageLibrary.ts` / `prefabLibrary.ts`；后端同名模块 |
